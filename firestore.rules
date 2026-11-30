@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Strict server-issued custom claim authorization only (zero hardcoded email bypasses)
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.email is string &&
+        data.email.size() <= 256 &&
+        data.role in ['customer', 'admin'] &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+        (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+        (!('addresses' in data) || (data.addresses is list && data.addresses.size() <= 50)) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    // Connection probe (read-only)
+    match /test/{docId} {
+      allow read: if isValidId(docId);
+      allow write: if isAdmin();
+    }
+
+    // Legacy /admins docs locked against client tampering
+    match /admins/{adminId} {
+      allow read: if isValidId(adminId) && isAdmin();
+      allow write: if false;
+    }
+
+    // Administrative audit logs
+    match /activityLogs/{logId} {
+      allow read, write: if isValidId(logId) && isAdmin();
+    }
+
+    // User profiles with PII protection & anti-privilege-escalation
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId) && isSignedIn() && (
+        (isAdmin() && isValidUserProfile(incoming(), userId)) ||
+        (request.auth.uid == userId &&
+          isValidUserProfile(incoming(), userId) &&
+          incoming().role == 'customer')
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Products catalog: public reads strictly restricted to Approved & Published
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        isAdmin() ||
+        (resource.data.status == 'Approved' && resource.data.isPublished == true)
+      );
+      allow list: if isAdmin() || (resource.data.status == 'Approved' && resource.data.isPublished == true);
+      allow create, update: if isValidId(productId) && isAdmin() &&
+        incoming().title is string &&
+        incoming().title.size() > 0 &&
+        incoming().price is number &&
+        incoming().price >= 0 &&
+        incoming().stock is number &&
+        incoming().stock >= 0 &&
+        incoming().images is list &&
+        incoming().images.size() <= 4;
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Categories
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow write: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Store banners
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId);
+      allow list: if true;
+      allow write: if isValidId(bannerId) && isAdmin();
+    }
+
+    // Coupons (read for public validation; server Cloud Functions enforce totals)
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId);
+      allow list: if true;
+      allow write: if isValidId(couponId) && isAdmin();
+    }
+
+    // Store settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow write: if isValidId(settingId) && isAdmin();
+    }
+
+    // Orders: direct browser mutations completely disallowed; Cloud Functions (Admin SDK) handle all writes
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && resource.data.userId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Product reviews: moderated workflow (pending -> approved/rejected)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (
+        isAdmin() ||
+        resource.data.status == 'approved' ||
+        (isSignedIn() && resource.data.userId == request.auth.uid)
+      );
+      allow list: if isAdmin() ||
+        resource.data.status == 'approved' ||
+        (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(reviewId) &&
+        isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().isApproved == false &&
+        incoming().rating is number &&
+        incoming().rating >= 1 &&
+        incoming().rating <= 5 &&
+        incoming().comment is string &&
+        incoming().comment.size() > 0 &&
+        incoming().comment.size() <= 1500;
+      allow update, delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // Per-user wishlists keyed by Firebase Auth UID
+    match /wishlists/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update: if isValidId(userId) &&
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        incoming().productIds is list &&
+        incoming().productIds.size() <= 200;
+      allow delete: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Newsletter subscribers (create-only for visitors, strict admin-only read/list/manage)
+    match /subscribers/{subscriberId} {
+      allow create: if isValidId(subscriberId) &&
+        incoming().email is string &&
+        incoming().email.size() >= 5 &&
+        incoming().email.size() <= 256;
+      allow read, update, delete: if isValidId(subscriberId) && isAdmin();
+    }
+  }
+}

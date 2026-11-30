@@ -1,0 +1,251 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role and shipping addresses",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "phoneNumber": { "type": "string", "maxLength": 30 },
+        "role": { "type": "string", "enum": ["admin", "customer"], "maxLength": 20 },
+        "addresses": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product details across jewellery, skincare, and clothing with approval workflow",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "category": { "type": "string", "enum": ["jewellery", "skincare", "clothing"], "maxLength": 50 },
+        "subcategory": { "type": "string", "maxLength": 50 },
+        "price": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "sku": { "type": "string", "maxLength": 50 },
+        "stock": { "type": "number" },
+        "images": { "type": "array", "maxItems": 4 },
+        "colors": { "type": "array" },
+        "sizes": { "type": "array" },
+        "specs": { "type": "object" },
+        "status": { "type": "string", "enum": ["Draft", "Pending Approval", "Approved", "Rejected", "Published", "Unpublished"], "maxLength": 30 },
+        "rejectionReason": { "type": "string", "maxLength": 1000 },
+        "isFeatured": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isNewArrival": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["title", "category", "price", "stock", "sku", "status"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Store categories and subcategories",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "slug": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "image": { "type": "string", "maxLength": 1000 },
+        "subcategories": { "type": "array" },
+        "order": { "type": "number" }
+      },
+      "required": ["name", "slug"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order requiring authenticated customer account",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 64 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "isGuest": { "type": "boolean" },
+        "customer": { "type": "object" },
+        "shippingAddress": { "type": "object" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "deliveryCharges": { "type": "number" },
+        "total": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 50 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "easypaisa", "jazzcash"], "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled", "Returned"], "maxLength": 30 },
+        "trackingNumber": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["orderNumber", "userId", "total", "status", "paymentMethod"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Promotional and hero banners for the storefront",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "buttonText": { "type": "string", "maxLength": 50 },
+        "buttonLink": { "type": "string", "maxLength": 200 },
+        "badge": { "type": "string", "maxLength": 50 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "imageUrl", "isActive"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Store discount coupons",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 30 },
+        "discountType": { "type": "string", "enum": ["percentage", "fixed"], "maxLength": 20 },
+        "discountValue": { "type": "number" },
+        "minOrderAmount": { "type": "number" },
+        "expiryDate": { "type": "string", "maxLength": 50 },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["code", "discountType", "discountValue", "isActive"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer ratings and testimonials for products with moderation status",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 200 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "maxLength": 20 },
+        "isApproved": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["productId", "userName", "rating", "comment", "status"]
+    },
+    "Wishlist": {
+      "title": "Wishlist",
+      "description": "Per-user wishlist stored under /wishlists/{userId}",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "productIds": { "type": "array", "maxItems": 200 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "productIds"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Storewide configurations including payments, contacts, and delivery thresholds",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "contactEmail": { "type": "string", "maxLength": 100 },
+        "contactPhone": { "type": "string", "maxLength": 50 },
+        "whatsappNumber": { "type": "string", "maxLength": 50 },
+        "address": { "type": "string", "maxLength": 300 },
+        "announcementBarText": { "type": "string", "maxLength": 300 },
+        "announcementBarEnabled": { "type": "boolean" },
+        "deliveryCharges": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "codEnabled": { "type": "boolean" },
+        "bankTransferEnabled": { "type": "boolean" },
+        "bankDetails": { "type": "string", "maxLength": 1000 },
+        "easypaisaEnabled": { "type": "boolean" },
+        "easypaisaDetails": { "type": "string", "maxLength": 500 },
+        "jazzcashEnabled": { "type": "boolean" },
+        "jazzcashDetails": { "type": "string", "maxLength": 500 },
+        "returnPolicy": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["storeName", "whatsappNumber"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Administrative actions audit trail",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 100 },
+        "performedBy": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 256 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["action", "performedBy", "timestamp"]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Subscribers for luxury store announcements",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 256 },
+        "subscribedAt": { "type": "string" }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User accounts and addresses"
+    },
+    "/admins/{adminId}": {
+      "schema": { "type": "object" },
+      "description": "Legacy admin collection (locked read-only; custom claims enforce admin auth)"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Store products catalogue"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Product categories and subcategories"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Store customer orders (written exclusively by Cloud Functions)"
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Storefront marketing banners"
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Promo and discount coupons"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Product ratings and moderated reviews"
+    },
+    "/wishlists/{userId}": {
+      "schema": { "$ref": "#/entities/Wishlist" },
+      "description": "Per-user saved wishlist items"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Store settings and configurations"
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Admin activity audit log"
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter email subscriptions"
+    }
+  }
+}

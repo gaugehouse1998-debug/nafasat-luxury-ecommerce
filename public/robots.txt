@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Update the Sitemap URL below once your custom domain or GitHub Pages URL is finalized:
+# Sitemap: https://<your-github-username>.github.io/<repo-name>/sitemap.xml

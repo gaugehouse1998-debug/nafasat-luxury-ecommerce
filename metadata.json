@@ -1,0 +1,6 @@
+{
+  "name": "Nafasat Luxury E-Commerce",
+  "description": "Nafasat – Pakistan's premier luxury destination for fine jewellery, artisanal skincare, and bespoke women's fashion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
