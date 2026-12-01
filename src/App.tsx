@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { testConnection } from './firebase';
+import { isPreviewHost, logSafeDiagnostic } from './utils/diagnostics';
 import {
   Product,
   CategoryItem,
@@ -47,6 +48,10 @@ function MainApp() {
   const [settings, setSettings] = useState<StoreSettings>(INITIAL_SETTINGS);
   const [isLoading, setIsLoading] = useState(true);
   const [storeLoadError, setStoreLoadError] = useState('');
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine === false : false
+  );
+  const previewOnly = isPreviewHost();
 
   // Filter & Navigation state
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | 'all'>('all');
@@ -61,12 +66,23 @@ function MainApp() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   useEffect(() => {
-    testConnection();
-    loadAllData();
+    void testConnection();
+    void loadAllData();
+
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   const loadAllData = async () => {
     setStoreLoadError('');
+    setIsOffline(typeof navigator !== 'undefined' ? navigator.onLine === false : false);
     try {
       const [fetchedProducts, fetchedCategories, fetchedBanners, fetchedReviews, fetchedSettings] =
         await Promise.all([
@@ -83,9 +99,11 @@ function MainApp() {
       setReviews(fetchedReviews);
       if (fetchedSettings) setSettings(fetchedSettings);
     } catch (err: unknown) {
-      console.warn('Storefront load error:', err);
+      logSafeDiagnostic('Storefront catalog sync interrupted', err);
       setStoreLoadError(
-        'Unable to synchronize live catalog data right now. Please check your connection and try again.'
+        typeof navigator !== 'undefined' && navigator.onLine === false
+          ? 'You appear to be offline. Live catalog synchronization is paused until your connection returns.'
+          : 'Firebase catalog service is temporarily unavailable. Please retry in a moment.'
       );
     } finally {
       setIsLoading(false);
@@ -124,7 +142,32 @@ function MainApp() {
       />
 
       <main className="flex-1">
-        {storeLoadError && (
+        {previewOnly && (
+          <div
+            role="status"
+            className="bg-[#24211F] text-[#FAF8F3] border-b border-[#C5A46D]/40 px-4 py-2 text-center text-xs"
+          >
+            Visual Preview Mode: Checkout, patron accounts, and commercial orders are disabled on GitHub Pages and hosted exclusively on our official production storefront.
+          </div>
+        )}
+
+        {isOffline && (
+          <div
+            role="status"
+            className="bg-stone-100 border-b border-[#E8E1D8] px-4 py-2.5 text-center text-xs text-[#24211F] flex items-center justify-center gap-3"
+          >
+            <span>Offline mode detected. Reconnect to load live inventory and pricing.</span>
+            <button
+              type="button"
+              onClick={loadAllData}
+              className="underline font-semibold hover:text-[#C5A46D]"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!isOffline && storeLoadError && (
           <div
             role="alert"
             className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-center text-xs text-amber-900 flex items-center justify-center gap-3"

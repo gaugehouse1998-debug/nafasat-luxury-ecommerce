@@ -35,6 +35,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenDetail 
     toggleWishlist(product.id);
   };
 
+  const [primaryImgError, setPrimaryImgError] = React.useState(false);
   const primaryImage = product.images[0] || 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80';
   const secondaryImage = product.images[1] || primaryImage;
 
@@ -77,17 +78,32 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onOpenDetail 
 
       {/* Image Container with Editorial Aspect Ratio */}
       <div className="relative aspect-[3/4] overflow-hidden bg-[#F3EEE7]">
-        <img
-          src={primaryImage}
-          alt={product.title}
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
-        {product.images.length > 1 && (
+        {primaryImgError ? (
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#F3EEE7] to-[#E8E1D8]">
+            <span className="font-serif text-lg text-[#24211F]">{product.title}</span>
+            <span className="text-[10px] uppercase tracking-[0.2em] text-[#77716A] mt-1">
+              Nafasat Atelier
+            </span>
+          </div>
+        ) : (
+          <img
+            src={primaryImage}
+            alt={product.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setPrimaryImgError(true)}
+            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          />
+        )}
+        {!primaryImgError && product.images.length > 1 && (
           <img
             src={secondaryImage}
             alt={`${product.title} alternate angle`}
             loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
             className="w-full h-full object-cover absolute inset-0 opacity-0 transition-opacity duration-500 ease-in-out group-hover:opacity-100"
           />
         )}

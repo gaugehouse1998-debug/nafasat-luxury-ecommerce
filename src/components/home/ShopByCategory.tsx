@@ -33,6 +33,10 @@ export const ShopByCategory: React.FC<ShopByCategoryProps> = ({ categories, onSe
             <img
               src={cat.image}
               alt={cat.name}
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                e.currentTarget.style.opacity = '0';
+              }}
               className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 opacity-85 group-hover:opacity-95"
             />
 

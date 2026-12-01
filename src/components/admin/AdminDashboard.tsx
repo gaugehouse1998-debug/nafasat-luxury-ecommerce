@@ -77,6 +77,7 @@ import {
   deleteSubscriber,
 } from '../../services/storeService';
 import { useAuth } from '../../context/AuthContext';
+import { isPreviewHost } from '../../utils/diagnostics';
 
 interface AdminDashboardProps {
   isOpen: boolean;
@@ -319,6 +320,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     e.preventDefault();
     setAuthError('');
     setForgotMsg('');
+    if (isPreviewHost()) {
+      setAuthError(
+        'Administrator sign-in is disabled on the GitHub Pages visual preview. Please sign in on the official Firebase Hosting storefront.'
+      );
+      return;
+    }
     setAuthLoading(true);
 
     try {

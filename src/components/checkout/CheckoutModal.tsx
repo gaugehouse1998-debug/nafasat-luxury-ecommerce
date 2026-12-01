@@ -21,6 +21,7 @@ import { StoreSettings, PaymentMethod, Order } from '../../types';
 import { formatPKR, formatDate } from '../../utils/format';
 import { PAKISTAN_CITIES } from '../../data/initialData';
 import { createSecureOrder } from '../../services/storeService';
+import { isPreviewHost } from '../../utils/diagnostics';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -147,6 +148,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const handleInlineAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    if (isPreviewHost()) {
+      setAuthError(
+        'Customer sign-in and account creation are disabled on the GitHub Pages preview. Please use our official Firebase Hosting storefront.'
+      );
+      return;
+    }
     setAuthLoading(true);
 
     try {
@@ -175,6 +182,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     e.preventDefault();
     if (isSubmitting) return;
     setErrorMessage('');
+
+    if (isPreviewHost()) {
+      setErrorMessage(
+        'Commercial checkout and order collection are disabled on the GitHub Pages visual preview. Please place orders on our official Firebase Hosting storefront.'
+      );
+      return;
+    }
 
     if (!currentUser) {
       setErrorMessage('Please sign in or create your Nafasat account to complete your order.');

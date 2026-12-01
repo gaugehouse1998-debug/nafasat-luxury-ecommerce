@@ -21,6 +21,7 @@ import { Product, Order, Address, OrderStatus } from '../../types';
 import { formatPKR, formatDate } from '../../utils/format';
 import { getUserOrders, saveUserProfile } from '../../services/storeService';
 import { PAKISTAN_CITIES } from '../../data/initialData';
+import { isPreviewHost } from '../../utils/diagnostics';
 
 interface AccountModalProps {
   isOpen: boolean;
@@ -118,6 +119,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
     e.preventDefault();
     setAuthError('');
     setAuthSuccess('');
+    if (isPreviewHost()) {
+      setAuthError(
+        'Patron sign-in and credential forms are disabled on the GitHub Pages preview. Please visit the official Firebase Hosting storefront.'
+      );
+      return;
+    }
     setIsAuthLoading(true);
 
     try {
@@ -144,6 +151,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentUser) return;
+    if (isPreviewHost()) {
+      setProfileMsg('Profile updates are disabled on the GitHub Pages visual preview.');
+      return;
+    }
     setIsSavingProfile(true);
     setProfileMsg('');
 

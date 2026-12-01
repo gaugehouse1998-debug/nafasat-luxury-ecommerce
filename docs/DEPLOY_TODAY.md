@@ -8,6 +8,15 @@
 
 ---
 
+## Hosting Policy & Architecture Separation
+
+- **Official Commercial Production Storefront → Firebase Hosting (`https://gen-lang-client-0377346088.web.app`)**  
+  All live e-commerce checkout, patron accounts, admin management, and Cloud Functions order processing run on Firebase Hosting backed by Firebase Auth, Firestore, Storage, and Cloud Functions v2.
+- **GitHub Pages (`https://gaugehouse1998-debug.github.io/nafasat-luxury-ecommerce/`) → Non-Transactional Visual Preview Only**  
+  Per [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), GitHub Pages must not host live commercial transactions or collect customer credentials/PII. The app automatically enforces **Visual Preview Mode** on `*.github.io` hosts, disabling order placement, patron/admin sign-in, and newsletter collection there.
+
+---
+
 ## 1. Prerequisites in Google Cloud Shell / Deployment Machine
 
 1. **Node.js 22+** and `npm`
@@ -24,7 +33,7 @@
 
 ---
 
-## 2. Exact Deployment & Admin Migration Commands
+## 2. Backend & Admin Setup Commands (Owner Execution)
 
 Run from the repository root in your authenticated Google Cloud Shell (never grant Firebase Auth Admin IAM to AI Studio sandbox service accounts):
 
@@ -39,41 +48,60 @@ npm run functions:build
 firebase deploy --only firestore:rules,firestore:indexes,storage,functions
 ```
 
-> **Note:** `firebase.json` targets the named Firestore database `ai-studio-nafasatluxuryeco-87ef4751-3fbe-4f86-a3ab-55e46bbb8975`. Do not rename or switch the client/functions config to `(default)`.
+> **Note:** `firebase.json` targets the named Firestore database `ai-studio-nafasatluxuryeco-87ef4751-3fbe-4f86-a3ab-55e46bbb8975`. Do not switch the client or Functions config to `(default)`.
 
-### C. Grant `gaugehouse1998@gmail.com` Admin Claim & Revoke Previous Admin Claim
+### C. Grant `gaugehouse1998@gmail.com` Admin Claim & Revoke Any Legacy Admin Claim
 1. Ensure **Email/Password** is enabled in **Firebase Console -> Authentication -> Sign-in method**.
-2. Preview without writing (`--dry-run`), execute the migration, and verify live Firebase claims (`--verify`):
+2. Preview without writing (`--dry-run`), apply the claim, and verify (`--verify`):
    ```bash
-   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --revoke-email <previous-admin-email> --dry-run
-   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --revoke-email <previous-admin-email>
-   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --revoke-email <previous-admin-email> --verify
+   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --dry-run
+   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com
+   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --verify
    ```
-3. In the app, sign into the **Admin Portal** as `gaugehouse1998@gmail.com` (or click **Refresh Admin Verification** if already signed in) to force an ID-token refresh.
-
-### D. Authorize Your GitHub Pages Domain in Firebase Authentication
-1. Open **Firebase Console -> Authentication -> Settings -> Authorized domains**.
-2. Add your GitHub Pages domain (`<your-github-username>.github.io` and any custom domain).
+3. In the production Firebase Hosting app, sign into **Admin Portal** as `gaugehouse1998@gmail.com` (or click **Refresh Admin Verification** if already signed in) to force an ID-token refresh.
 
 ---
 
-## 3. Deploy Storefront to GitHub Pages
+## 3. Deploy Official Production Storefront to Firebase Hosting
 
-1. Commit and push to `main`:
+Firebase Hosting serves the site at the domain root `/`, so build with `VITE_BASE_PATH=/` (provided via `npm run build:hosting`) before running `firebase deploy --only hosting`:
+
+```bash
+firebase login
+firebase use gen-lang-client-0377346088
+npm ci
+npm run lint
+npm test
+VITE_BASE_PATH=/ npm run build
+firebase deploy --only hosting
+```
+
+> Equivalently, `npm run build:hosting` runs `VITE_BASE_PATH=/ vite build`.
+
+### Authorize Production Hosting Domains in Firebase Authentication
+Open **Firebase Console -> Authentication -> Settings -> Authorized domains** and verify `gen-lang-client-0377346088.web.app`, `gen-lang-client-0377346088.firebaseapp.com`, and any custom production domain are listed.
+
+### Optional Automated Firebase Hosting CI (Workload Identity Federation / Secrets Only)
+Never commit service-account JSON keys, `.env` secrets, or passwords to GitHub. If configuring automated Firebase Hosting deploys later, authenticate via Workload Identity Federation (`google-github-actions/auth`) or encrypted GitHub Actions secrets (`FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088`), never via checked-in files or sandbox accounts.
+
+---
+
+## 4. Deploy Non-Transactional Visual Preview to GitHub Pages
+
+1. Commit and push changes to `main`:
    ```bash
    git push origin main
    ```
-2. In GitHub: open **Settings -> Pages -> Build and deployment -> Source** and select **GitHub Actions**.
-3. Wait for `.github/workflows/deploy.yml` to finish (`npm ci`, `npm --prefix functions ci`, `npm run lint`, `npm run functions:build`, `npm test`, `npm run build`, and `./dist` Pages deployment).
+2. In GitHub: open **Settings -> Pages -> Build and deployment -> Source** and select **GitHub Actions** (must not remain on `Deploy from a branch`).
+3. Confirm both `build` and `deploy` jobs succeed in `.github/workflows/deploy.yml`, which builds with `base: '/nafasat-luxury-ecommerce/'`, verifies `dist/index.html` references `/nafasat-luxury-ecommerce/assets/*` rather than `/src/main.tsx`, and deploys `./dist`.
 
 ---
 
-## 4. Post-Launch Verification Checklist
+## 5. Post-Launch Verification Checklist
 
-1. Open the live GitHub Pages URL and confirm zero console errors (`./assets/...` loads cleanly).
-2. Sign into **Admin Portal** as `gaugehouse1998@gmail.com` and verify:
+1. Open the production Firebase Hosting URL (`https://gen-lang-client-0377346088.web.app`) and confirm zero console errors, `200` responses for `/assets/*.js` and `/assets/*.css`, and full storefront rendering on desktop (`1440x900`) and mobile (`390x844`).
+2. Sign into **Admin Portal** on Firebase Hosting as `gaugehouse1998@gmail.com` and verify:
    - Dashboard loads and **Security -> Update Administrator Password** re-authenticates and rotates password cleanly.
    - Sign out clears admin state and returns to the restricted login view.
-3. Sign in with the previous account or a normal customer account and verify:
-   - Customer shopping, wishlist, pending reviews, and `placeOrder` checkout work normally.
-   - Admin Portal rejects login (`Access Denied`) and Firestore/Storage rules block privileged writes.
+3. Verify a normal customer account cannot open Admin Dashboard and that customer wishlist, reviews, and `placeOrder` checkout succeed on Firebase Hosting.
+4. Open the GitHub Pages preview URL (`https://gaugehouse1998-debug.github.io/nafasat-luxury-ecommerce/`) and confirm it renders the storefront cleanly in **Visual Preview Mode** without collecting customer credentials, PII, or orders.

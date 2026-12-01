@@ -45,6 +45,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ banners, onShopNow, onEx
           <img
             src={banner.imageUrl}
             alt={banner.title}
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              e.currentTarget.style.opacity = '0';
+            }}
             className="w-full h-full object-cover object-center scale-105 transition-transform duration-10000 ease-out"
           />
           {/* Editorial dark gradient overlay */}

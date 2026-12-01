@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, CheckCircle2, Sparkles } from 'lucide-react';
 import { subscribeNewsletter } from '../../services/storeService';
+import { isPreviewHost } from '../../utils/diagnostics';
 
 export const NewsletterSection: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -13,6 +14,12 @@ export const NewsletterSection: React.FC = () => {
     setErrorMessage('');
     if (!email.trim() || !email.includes('@')) {
       setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+    if (isPreviewHost()) {
+      setErrorMessage(
+        'Newsletter sign-ups are disabled on the GitHub Pages visual preview.'
+      );
       return;
     }
 
