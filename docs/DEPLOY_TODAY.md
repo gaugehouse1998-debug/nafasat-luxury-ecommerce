@@ -56,7 +56,7 @@ firebase deploy --only firestore:rules,firestore:indexes,storage,functions
    ```bash
    node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com --dry-run
    node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com
-   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --verify
+   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com --verify
    ```
 3. In the production Firebase Hosting app, sign into **Admin Portal** as `parusahsan1@gmail.com` (or click **Refresh Admin Verification** if already signed in) to force an ID-token refresh.
 
