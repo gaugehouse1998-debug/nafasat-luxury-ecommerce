@@ -91,7 +91,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
 
     const first = await provisionAdminClaim({
       auth: mockAuthFirstRun,
-      email: 'GaugeHouse1998@gmail.com',
+      email: 'parusahsan1@gmail.com',
       projectId: EXPECTED_PROJECT_ID,
     });
 
