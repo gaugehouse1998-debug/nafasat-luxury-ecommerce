@@ -7,13 +7,13 @@
  *
  * Usage:
  *   # Dry-run migration (no writes):
- *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email <previous-admin-email> --dry-run
+ *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com --dry-run
  *
  *   # Execute migration (grant new admin, revoke only admin claim from old account):
- *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email <previous-admin-email>
+ *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com
  *
  *   # Verify live Firebase Authentication custom claims (read-only):
- *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email <previous-admin-email> --verify
+ *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com --verify
  *
  * Never stores, resets, overwrites, or prints passwords or private keys.
  * Preserves unrelated custom claims and never deletes Firebase Auth accounts.
@@ -433,8 +433,8 @@ export function formatCredentialRemediation(err, projectId = EXPECTED_PROJECT_ID
     `  gcloud config set project ${projectId}`,
     '  gcloud auth application-default login',
     `  gcloud auth application-default set-quota-project ${projectId}`,
-    `  node scripts/grant-admin-claim.mjs --email ${OFFICIAL_ADMIN_EMAIL} --revoke-email <previous-admin-email>`,
-    `  node scripts/grant-admin-claim.mjs --email ${OFFICIAL_ADMIN_EMAIL} --revoke-email <previous-admin-email> --verify`,
+    `  node scripts/grant-admin-claim.mjs --email ${OFFICIAL_ADMIN_EMAIL} --revoke-email gaugehouse1998@gmail.com`,
+    `  node scripts/grant-admin-claim.mjs --email ${OFFICIAL_ADMIN_EMAIL} --revoke-email gaugehouse1998@gmail.com --verify`,
   ].join('\n');
 }
 
