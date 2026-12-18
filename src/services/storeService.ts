@@ -693,7 +693,7 @@ async function callNafasatApi<T>(
   if (!response.ok) {
     throw new Error(result.error || `Nafasat server request failed (${response.status}).`);
   }
-  return result as T;
+  return result as unknown as T;
 }
 
 /**
