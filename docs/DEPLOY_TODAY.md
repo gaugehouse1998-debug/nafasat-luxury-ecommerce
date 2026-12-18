@@ -4,7 +4,7 @@
 **Named Firestore Database ID:** `ai-studio-nafasatluxuryeco-87ef4751-3fbe-4f86-a3ab-55e46bbb8975`  
 **Firebase Storage Bucket:** `gen-lang-client-0377346088.firebasestorage.app`  
 **Auth Domain:** `gen-lang-client-0377346088.firebaseapp.com`  
-**Official Administrator Email:** `gaugehouse1998@gmail.com`
+**Official Administrator Email:** `parusahsan1@gmail.com`
 
 ---
 
@@ -50,15 +50,15 @@ firebase deploy --only firestore:rules,firestore:indexes,storage,functions
 
 > **Note:** `firebase.json` targets the named Firestore database `ai-studio-nafasatluxuryeco-87ef4751-3fbe-4f86-a3ab-55e46bbb8975`. Do not switch the client or Functions config to `(default)`.
 
-### C. Grant `gaugehouse1998@gmail.com` Admin Claim & Revoke Any Legacy Admin Claim
+### C. Grant `parusahsan1@gmail.com` Admin Claim & Revoke the Previous Admin Claim (`gaugehouse1998@gmail.com`)
 1. Ensure **Email/Password** is enabled in **Firebase Console -> Authentication -> Sign-in method**.
 2. Preview without writing (`--dry-run`), apply the claim, and verify (`--verify`):
    ```bash
-   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --dry-run
-   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com
-   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --verify
+   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com --dry-run
+   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com
+   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --verify
    ```
-3. In the production Firebase Hosting app, sign into **Admin Portal** as `gaugehouse1998@gmail.com` (or click **Refresh Admin Verification** if already signed in) to force an ID-token refresh.
+3. In the production Firebase Hosting app, sign into **Admin Portal** as `parusahsan1@gmail.com` (or click **Refresh Admin Verification** if already signed in) to force an ID-token refresh.
 
 ---
 
@@ -88,7 +88,7 @@ Never commit service-account JSON keys, `.env` secrets, or passwords to GitHub. 
 
 ### Automated Firebase Hosting deployment through GitHub Actions
 
-A production-only workflow is now available at `.github/workflows/deploy-firebase-hosting.yml`. It runs the type-check, unit/UI tests, makes a root-path Firebase build, validates the generated assets, and deploys Hosting when the required secret exists.
+A production-only workflow is available at `.github/workflows/deploy-firebase-hosting.yml`. It type-checks the frontend and Cloud Functions, runs unit/UI, desktop/mobile E2E and Firestore/Storage emulator rules tests, makes a root-path Firebase build, validates the generated assets, and deploys **Hosting only** when the required secret exists. It does not deploy Cloud Functions.
 
 To enable its deployment step:
 
@@ -115,7 +115,7 @@ When the secret is absent, the workflow still verifies the build and tests, then
 ## 5. Post-Launch Verification Checklist
 
 1. Open the production Firebase Hosting URL (`https://gen-lang-client-0377346088.web.app`) and confirm zero console errors, `200` responses for `/assets/*.js` and `/assets/*.css`, and full storefront rendering on desktop (`1440x900`) and mobile (`390x844`).
-2. Sign into **Admin Portal** on Firebase Hosting as `gaugehouse1998@gmail.com` and verify:
+2. Sign into **Admin Portal** on Firebase Hosting as `parusahsan1@gmail.com` and verify:
    - Dashboard loads and **Security -> Update Administrator Password** re-authenticates and rotates password cleanly.
    - Sign out clears admin state and returns to the restricted login view.
 3. Verify a normal customer account cannot open Admin Dashboard and that customer wishlist, reviews, and `placeOrder` checkout succeed on Firebase Hosting.
