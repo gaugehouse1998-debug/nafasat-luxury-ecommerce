@@ -71,7 +71,9 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const remote = await getUserWishlist(uid);
         if (!active) return;
 
-        const merged = Array.from(new Set([...remote, ...localForThisUser])).slice(0, 200);
+        // Re-read after the network request so a click made while sync was pending is retained.
+        const latestLocal = loadLocalWishlist(storageKey);
+        const merged = Array.from(new Set([...remote, ...latestLocal])).slice(0, 200);
         setWishlist(merged);
         saveLocalWishlist(storageKey, merged);
 
@@ -91,21 +93,19 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const toggleWishlist = (productId: string) => {
     if (!productId.trim()) return;
 
-    setWishlist((prev) => {
-      const next = prev.includes(productId)
-        ? prev.filter((id) => id !== productId)
-        : [...prev, productId].slice(0, 200);
+    const next = wishlist.includes(productId)
+      ? wishlist.filter((id) => id !== productId)
+      : [...wishlist, productId].slice(0, 200);
 
-      const storageKey = uid ? userWishlistKey(uid) : GUEST_WISHLIST_KEY;
-      saveLocalWishlist(storageKey, next);
+    setWishlist(next);
+    const storageKey = uid ? userWishlistKey(uid) : GUEST_WISHLIST_KEY;
+    saveLocalWishlist(storageKey, next);
 
-      if (uid) {
-        saveUserWishlist(uid, next).catch(() => {
-          // Account-scoped local storage retains the change if the network is unavailable.
-        });
-      }
-      return next;
-    });
+    if (uid) {
+      saveUserWishlist(uid, next).catch(() => {
+        // Account-scoped local storage retains the change if the network is unavailable.
+      });
+    }
   };
 
   const isInWishlist = (productId: string) => wishlist.includes(productId);
