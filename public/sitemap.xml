@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Replace example.invalid with your live GitHub Pages URL or custom domain before submitting to search engines -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>./</loc>
+    <loc>https://gen-lang-client-0377346088.web.app/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
