@@ -533,6 +533,101 @@ describe('Storefront Customer Flows & UI', () => {
     });
   });
 
+  it('does not let a previous account order request overwrite the next customer session', async () => {
+    const makeOrder = (userId: string, orderNumber: string) =>
+      ({
+        id: orderNumber,
+        orderNumber,
+        userId,
+        isGuest: false,
+        customer: {
+          fullName: userId,
+          phone: '03001234567',
+          whatsapp: '03001234567',
+          email: `${userId}@example.com`,
+        },
+        shippingAddress: { addressLine: 'Lahore', city: 'Lahore' },
+        items: [
+          {
+            productId: 'p-pub-1',
+            title: 'Shahi Kundan Choker',
+            image: 'https://example.com/kundan.jpg',
+            sku: 'NF-KDN-01',
+            price: 19500,
+            quantity: 1,
+          },
+        ],
+        subtotal: 19500,
+        discount: 0,
+        deliveryCharges: 0,
+        total: 19500,
+        paymentMethod: 'cod',
+        status: 'Pending',
+        createdAt: '2026-04-01T00:00:00Z',
+      }) as Order;
+
+    let resolvePreviousOrders!: (orders: Order[]) => void;
+    mockAuthState.currentUser = {
+      uid: 'customer-a',
+      email: 'a@example.com',
+      displayName: 'Customer A',
+    };
+    mockAuthState.userProfile = {
+      uid: 'customer-a',
+      email: 'a@example.com',
+      displayName: 'Customer A',
+      role: 'customer',
+      addresses: [],
+    };
+    mockGetUserOrders.mockImplementation((uid: string) =>
+      uid === 'customer-a'
+        ? new Promise<Order[]>((resolve) => {
+            resolvePreviousOrders = resolve;
+          })
+        : Promise.resolve([makeOrder(uid, 'B-ORDER-200')])
+    );
+
+    const account = (
+      <AccountModal
+        isOpen={true}
+        onClose={vi.fn()}
+        allProducts={[]}
+        onOpenProduct={vi.fn()}
+      />
+    );
+    const { rerender } = renderWithStoreProviders(account);
+
+    await waitFor(() => {
+      expect(mockGetUserOrders).toHaveBeenCalledWith('customer-a');
+    });
+
+    mockAuthState.currentUser = {
+      uid: 'customer-b',
+      email: 'b@example.com',
+      displayName: 'Customer B',
+    };
+    mockAuthState.userProfile = {
+      uid: 'customer-b',
+      email: 'b@example.com',
+      displayName: 'Customer B',
+      role: 'customer',
+      addresses: [],
+    };
+    rerender(
+      <CartProvider>
+        <WishlistProvider>{account}</WishlistProvider>
+      </CartProvider>
+    );
+
+    expect(await screen.findByText('#B-ORDER-200')).toBeInTheDocument();
+    resolvePreviousOrders([makeOrder('customer-a', 'A-ORDER-100')]);
+
+    await waitFor(() => {
+      expect(screen.getByText('#B-ORDER-200')).toBeInTheDocument();
+      expect(screen.queryByText('#A-ORDER-100')).not.toBeInTheDocument();
+    });
+  });
+
   it('clears a previous sign-in error when switching to account registration', async () => {
     const user = userEvent.setup();
     mockAuthState.currentUser = null;
