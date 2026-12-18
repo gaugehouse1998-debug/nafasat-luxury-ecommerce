@@ -1,0 +1,8 @@
+name = "nafasat-api"
+main = "index.js"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "gen-lang-client-0377346088"
+ALLOWED_ORIGINS = "https://nafasat.web.app,https://gen-lang-client-0377346088.web.app"
