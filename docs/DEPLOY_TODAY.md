@@ -86,6 +86,21 @@ Never commit service-account JSON keys, `.env` secrets, or passwords to GitHub. 
 
 ---
 
+### Automated Firebase Hosting deployment through GitHub Actions
+
+A production-only workflow is now available at `.github/workflows/deploy-firebase-hosting.yml`. It runs the type-check, unit/UI tests, makes a root-path Firebase build, validates the generated assets, and deploys Hosting when the required secret exists.
+
+To enable its deployment step:
+
+1. In Google Cloud Console, select project `gen-lang-client-0377346088` and create a dedicated service account named `nafasat-github-hosting-deploy`.
+2. Grant that service account the **Firebase Hosting Admin** role (`roles/firebasehosting.admin`) on this project. Do not use an Owner key.
+3. Create a JSON key for that service account and copy the complete JSON contents securely.
+4. In GitHub, open this repository's **Settings -> Secrets and variables -> Actions -> New repository secret**.
+5. Set the exact secret name to `FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088` and paste the JSON contents as its value. Never commit the JSON key or paste it into source files.
+6. Open **Actions -> Build and Deploy Nafasat to Firebase Hosting -> Run workflow**. The final step checks the live homepage and JavaScript bundle.
+
+When the secret is absent, the workflow still verifies the build and tests, then explicitly skips the live deployment with a warning. Once the secret is saved, run the workflow again. Rotate or delete the service-account key if it is ever exposed.
+
 ## 4. Deploy Non-Transactional Visual Preview to GitHub Pages
 
 1. Commit and push changes to `main`:
