@@ -10,7 +10,8 @@
 
 ## Hosting Policy & Architecture Separation
 
-- **Official Commercial Production Storefront → Firebase Hosting (`https://gen-lang-client-0377346088.web.app`)**  
+- **Official Commercial Production Storefront → Firebase Hosting (`https://nafasat.web.app`)**  
+  Legacy hosting alias remains available at `https://gen-lang-client-0377346088.web.app`.  
   All live e-commerce checkout, patron accounts, admin management, and Cloud Functions order processing run on Firebase Hosting backed by Firebase Auth, Firestore, Storage, and Cloud Functions v2.
 - **GitHub Pages (`https://gaugehouse1998-debug.github.io/nafasat-luxury-ecommerce/`) → Non-Transactional Visual Preview Only**  
   Per [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), GitHub Pages must not host live commercial transactions or collect customer credentials/PII. The app automatically enforces **Visual Preview Mode** on `*.github.io` hosts, disabling order placement, patron/admin sign-in, and newsletter collection there.
@@ -79,7 +80,7 @@ firebase deploy --only hosting
 > Equivalently, `npm run build:hosting` runs `VITE_BASE_PATH=/ vite build`.
 
 ### Authorize Production Hosting Domains in Firebase Authentication
-Open **Firebase Console -> Authentication -> Settings -> Authorized domains** and verify `gen-lang-client-0377346088.web.app`, `gen-lang-client-0377346088.firebaseapp.com`, and any custom production domain are listed.
+Open **Firebase Console -> Authentication -> Settings -> Authorized domains** and verify `nafasat.web.app`, `gen-lang-client-0377346088.web.app`, `gen-lang-client-0377346088.firebaseapp.com`, and any custom production domain are listed.
 
 ### Optional Automated Firebase Hosting CI (Workload Identity Federation / Secrets Only)
 Never commit service-account JSON keys, `.env` secrets, or passwords to GitHub. If configuring automated Firebase Hosting deploys later, authenticate via Workload Identity Federation (`google-github-actions/auth`) or encrypted GitHub Actions secrets (`FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088`), never via checked-in files or sandbox accounts.
@@ -114,7 +115,7 @@ When the secret is absent, the workflow still verifies the build and tests, then
 
 ## 5. Post-Launch Verification Checklist
 
-1. Open the production Firebase Hosting URL (`https://gen-lang-client-0377346088.web.app`) and confirm zero console errors, `200` responses for `/assets/*.js` and `/assets/*.css`, and full storefront rendering on desktop (`1440x900`) and mobile (`390x844`).
+1. Open the production Firebase Hosting URL (`https://nafasat.web.app`) and confirm zero console errors, `200` responses for `/assets/*.js` and `/assets/*.css`, and full storefront rendering on desktop (`1440x900`) and mobile (`390x844`).
 2. Sign into **Admin Portal** on Firebase Hosting as `parusahsan1@gmail.com` and verify:
    - Dashboard loads and **Security -> Update Administrator Password** re-authenticates and rotates password cleanly.
    - Sign out clears admin state and returns to the restricted login view.
