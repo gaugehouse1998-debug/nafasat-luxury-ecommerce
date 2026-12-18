@@ -132,7 +132,7 @@ jobs:
             { ...baseHosting, site: 'gen-lang-client-0377346088' },
             { ...baseHosting, site: 'nafasat' }
           ];
-          fs.writeFileSync('firebase.hosting.deploy.json', JSON.stringify(config, null, 2) + '\\n');
+          fs.writeFileSync('firebase.hosting.deploy.json', JSON.stringify(config, null, 2) + '\n');
           console.log('Prepared deployment for legacy and Nafasat Hosting sites.');
           NODE
 
@@ -160,7 +160,7 @@ jobs:
             done
 
             grep -q "Nafasat Luxury E-Commerce" /tmp/nafasat-live.html
-            ASSET_PATH="$(grep -oE '/assets/[^" ]+\\.js' /tmp/nafasat-live.html | head -n 1)"
+            ASSET_PATH="$(grep -oE '/assets/[^" ]+\.js' /tmp/nafasat-live.html | head -n 1)"
             test -n "$ASSET_PATH"
             curl --fail --silent --show-error "$HOST$ASSET_PATH" -o /dev/null
           done
