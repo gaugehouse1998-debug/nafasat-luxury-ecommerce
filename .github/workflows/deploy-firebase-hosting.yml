@@ -20,6 +20,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate Nafasat Worker JavaScript syntax
+        run: node --check workers/nafasat-api/index.js
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
