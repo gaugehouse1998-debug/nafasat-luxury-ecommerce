@@ -16,12 +16,10 @@ import {
   getDownloadURL,
   deleteObject,
 } from 'firebase/storage';
-import { httpsCallable } from 'firebase/functions';
 import { User } from 'firebase/auth';
 import {
   db,
   storage,
-  functions,
   handleFirestoreError,
   OperationType,
   auth,
@@ -659,22 +657,59 @@ export interface PlaceOrderInputPayload {
   notes?: string;
 }
 
+const NAFASAT_API_BASE_URL = 'https://nafasat-api.gaugehouse1998.workers.dev';
+
+async function callNafasatApi<T>(
+  user: User | null,
+  path: string,
+  payload: unknown
+): Promise<T> {
+  if (!user || !user.uid) {
+    throw new Error('Please sign in to continue.');
+  }
+
+  const idToken = await user.getIdToken();
+  let response: Response;
+  try {
+    response = await fetch(`${NAFASAT_API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error('Nafasat secure server could not be reached. Please check your internet connection and try again.');
+  }
+
+  let result: { error?: string } & Record<string, unknown>;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('Nafasat server returned an unreadable response. Please try again.');
+  }
+
+  if (!response.ok) {
+    throw new Error(result.error || `Nafasat server request failed (${response.status}).`);
+  }
+  return result as T;
+}
+
 /**
- * Trusted backend order placement via Cloud Function `placeOrder`.
+ * Secure order placement through the Cloudflare Worker and Firestore REST API.
+ * Product prices, stock, discounts, coupons and delivery are recalculated server-side.
  */
 export async function createSecureOrder(
   orderInput: PlaceOrderInputPayload,
   user: User | null
 ): Promise<Order> {
-  if (!user || !user.uid) {
-    throw new Error(
-      'Customer authentication is required. Please register or sign in to complete your purchase.'
-    );
-  }
-
-  const callable = httpsCallable<PlaceOrderInputPayload, Order>(functions, 'placeOrder');
-  const result = await callable(orderInput);
-  return result.data;
+  const result = await callNafasatApi<{ ok: boolean; order: Order }>(
+    user,
+    '/v1/orders',
+    orderInput
+  );
+  return result.order;
 }
 
 export async function updateOrderStatus(
@@ -682,19 +717,19 @@ export async function updateOrderStatus(
   status: OrderStatus,
   trackingNumber?: string
 ): Promise<void> {
-  const callable = httpsCallable<
-    { orderId: string; status: OrderStatus; trackingNumber?: string },
-    { ok: boolean }
-  >(functions, 'setOrderStatus');
-  await callable({ orderId, status, trackingNumber });
+  await callNafasatApi<{ ok: boolean }>(
+    auth.currentUser,
+    '/v1/admin/orders/status',
+    { orderId, status, trackingNumber }
+  );
 }
 
 export async function cancelOrder(orderId: string, reason?: string): Promise<void> {
-  const callable = httpsCallable<{ orderId: string; reason?: string }, { ok: boolean }>(
-    functions,
-    'cancelOrder'
+  await callNafasatApi<{ ok: boolean }>(
+    auth.currentUser,
+    '/v1/admin/orders/cancel',
+    { orderId, reason }
   );
-  await callable({ orderId, reason });
 }
 
 // -------------------------------------------------------------
@@ -843,11 +878,11 @@ export async function moderateReview(
   reviewId: string,
   decision: ReviewStatus
 ): Promise<void> {
-  const callable = httpsCallable<
-    { reviewId: string; decision: ReviewStatus },
-    { ok: boolean }
-  >(functions, 'moderateReview');
-  await callable({ reviewId, decision });
+  await callNafasatApi<{ ok: boolean }>(
+    auth.currentUser,
+    '/v1/admin/reviews/moderate',
+    { reviewId, decision }
+  );
 }
 
 export async function deleteReview(reviewId: string): Promise<void> {
