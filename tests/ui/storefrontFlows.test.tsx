@@ -480,6 +480,35 @@ describe('Storefront Customer Flows & UI', () => {
     });
   });
 
+  it('clears a previous sign-in error when switching to account registration', async () => {
+    const user = userEvent.setup();
+    mockAuthState.currentUser = null;
+    mockAuthState.signInWithEmail.mockRejectedValueOnce(
+      new Error('Invalid email or password. Verify your credentials and try again.')
+    );
+
+    renderWithStoreProviders(
+      <AccountModal
+        isOpen={true}
+        onClose={vi.fn()}
+        allProducts={[]}
+        onOpenProduct={vi.fn()}
+      />
+    );
+
+    await user.type(screen.getByPlaceholderText('patron@gmail.com'), 'newpatron@example.com');
+    await user.type(screen.getByPlaceholderText('••••••••'), 'correct-password');
+    await user.click(screen.getByRole('button', { name: 'Sign In' }));
+
+    expect(await screen.findByText(/Invalid email or password/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Create one' }));
+
+    expect(screen.getByText('Create Patron Account')).toBeInTheDocument();
+    expect(screen.queryByText(/Invalid email or password/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Register Account' })).toBeInTheDocument();
+  });
+
   it('AccountModal renders order history, wishlist, profile update, and NewsletterSection validates and subscribes', async () => {
     const user = userEvent.setup();
     mockAuthState.currentUser = {
