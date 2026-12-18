@@ -256,7 +256,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
     const user = userEvent.setup();
     mockAuthState.currentUser = {
       uid: 'Zvva9EugjJS1XNrmhBn8u8UCbYk2',
-      email: 'gaugehouse1998@gmail.com',
+      email: 'parusahsan1@gmail.com',
       displayName: 'Admin',
     };
     mockAuthState.isAdmin = true;
