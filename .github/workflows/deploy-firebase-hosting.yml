@@ -35,6 +35,24 @@ jobs:
       - name: Run unit and UI tests
         run: npm test
 
+      - name: Install Playwright Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run desktop and mobile browser E2E tests
+        run: npm run test:e2e
+
+      - name: Set up Java for Firebase Emulator Suite
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Run Firestore and Storage security rules tests
+        run: firebase emulators:exec --project gen-lang-client-0377346088 --only firestore,storage "npm run test:rules"
+
       - name: Build Firebase Hosting production bundle
         run: npm run build:hosting
 
@@ -94,10 +112,6 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088 }}
           project_id: gen-lang-client-0377346088
-
-      - name: Install Firebase CLI
-        if: steps.firebase-credentials.outputs.enabled == 'true'
-        run: npm install --global firebase-tools
 
       - name: Deploy official production storefront
         if: steps.firebase-credentials.outputs.enabled == 'true'
