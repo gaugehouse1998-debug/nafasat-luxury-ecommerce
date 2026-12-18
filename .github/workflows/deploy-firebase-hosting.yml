@@ -119,30 +119,49 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088 }}
           project_id: gen-lang-client-0377346088
 
-      - name: Deploy official production storefront
+      - name: Prepare multi-site Firebase Hosting deploy config
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
+          const baseHosting = Array.isArray(config.hosting) ? config.hosting[0] : config.hosting;
+          if (!baseHosting || typeof baseHosting !== 'object') {
+            throw new Error('Firebase Hosting configuration is missing.');
+          }
+          config.hosting = [
+            { ...baseHosting, site: 'gen-lang-client-0377346088' },
+            { ...baseHosting, site: 'nafasat' }
+          ];
+          fs.writeFileSync('firebase.hosting.deploy.json', JSON.stringify(config, null, 2) + '\\n');
+          console.log('Prepared deployment for legacy and Nafasat Hosting sites.');
+          NODE
+
+      - name: Deploy both production storefront URLs to Firebase Hosting
         if: steps.firebase-credentials.outputs.enabled == 'true'
         env:
           FIREBASE_PROJECT_ID: gen-lang-client-0377346088
-        run: firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID" --non-interactive
+        run: firebase deploy --only hosting --config firebase.hosting.deploy.json --project "$FIREBASE_PROJECT_ID" --non-interactive
 
-      - name: Verify live Firebase Hosting page
+      - name: Verify both live Firebase Hosting sites
         if: steps.firebase-credentials.outputs.enabled == 'true'
         run: |
           set -euo pipefail
-          URL="https://gen-lang-client-0377346088.web.app/"
-          for attempt in {1..8}; do
-            if curl --fail --silent --show-error "$URL" -o /tmp/nafasat-live.html; then
-              break
-            fi
-            if [[ "$attempt" -eq 8 ]]; then
-              echo "Firebase Hosting did not return a successful homepage response."
-              exit 1
-            fi
-            sleep 5
-          done
+          for HOST in "https://nafasat.web.app" "https://gen-lang-client-0377346088.web.app"; do
+            echo "Checking $HOST/"
+            for attempt in {1..8}; do
+              if curl --fail --silent --show-error "$HOST/" -o /tmp/nafasat-live.html; then
+                break
+              fi
+              if [[ "$attempt" -eq 8 ]]; then
+                echo "$HOST did not return a successful homepage response."
+                exit 1
+              fi
+              sleep 5
+            done
 
-          grep -q "Nafasat Luxury E-Commerce" /tmp/nafasat-live.html
-          ASSET_PATH="$(grep -oE '/assets/[^" ]+\.js' /tmp/nafasat-live.html | head -n 1)"
-          test -n "$ASSET_PATH"
-          curl --fail --silent --show-error "https://gen-lang-client-0377346088.web.app$ASSET_PATH" -o /dev/null
-          echo "Live Firebase Hosting homepage and JavaScript bundle returned successfully."
+            grep -q "Nafasat Luxury E-Commerce" /tmp/nafasat-live.html
+            ASSET_PATH="$(grep -oE '/assets/[^" ]+\\.js' /tmp/nafasat-live.html | head -n 1)"
+            test -n "$ASSET_PATH"
+            curl --fail --silent --show-error "$HOST$ASSET_PATH" -o /dev/null
+          done
+          echo "Both live Firebase Hosting homepages and JavaScript bundles returned successfully."
