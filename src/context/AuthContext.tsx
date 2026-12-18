@@ -32,7 +32,16 @@ export function formatFirebaseAuthError(err: unknown, fallback: string): string 
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Invalid email or password. Verify your credentials and try again.';
+      return 'Invalid email or password. Verify your credentials, or create an account if you are new to Nafasat.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Please sign in or use the password reset option.';
+    case 'auth/invalid-email':
+    case 'auth/missing-email':
+      return 'Please enter a valid email address.';
+    case 'auth/operation-not-allowed':
+      return 'Email and password registration is not enabled in Firebase Authentication. Please contact the store administrator.';
+    case 'auth/weak-password':
+      return 'This password does not meet the Firebase Authentication password policy. Please choose a stronger password.';
     case 'auth/user-disabled':
       return 'This account has been disabled in Firebase Authentication.';
     case 'auth/user-token-expired':
