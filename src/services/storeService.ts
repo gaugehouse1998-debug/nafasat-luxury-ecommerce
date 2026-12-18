@@ -665,7 +665,7 @@ async function callNafasatApi<T>(
   payload: unknown
 ): Promise<T> {
   if (!user || !user.uid) {
-    throw new Error('Please sign in to continue.');
+    throw new Error('Customer authentication is required. Please sign in to continue.');
   }
 
   const idToken = await user.getIdToken();
