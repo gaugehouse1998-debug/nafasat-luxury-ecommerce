@@ -7,13 +7,13 @@
  *
  * Usage:
  *   # Dry-run migration (no writes):
- *   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --revoke-email <previous-admin-email> --dry-run
+ *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email <previous-admin-email> --dry-run
  *
  *   # Execute migration (grant new admin, revoke only admin claim from old account):
- *   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --revoke-email <previous-admin-email>
+ *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email <previous-admin-email>
  *
  *   # Verify live Firebase Authentication custom claims (read-only):
- *   node scripts/grant-admin-claim.mjs --email gaugehouse1998@gmail.com --revoke-email <previous-admin-email> --verify
+ *   node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email <previous-admin-email> --verify
  *
  * Never stores, resets, overwrites, or prints passwords or private keys.
  * Preserves unrelated custom claims and never deletes Firebase Auth accounts.
@@ -30,7 +30,7 @@ const __dirname = path.dirname(__filename);
 const configPath = path.resolve(__dirname, '../firebase-applet-config.json');
 
 export const EXPECTED_PROJECT_ID = 'gen-lang-client-0377346088';
-export const OFFICIAL_ADMIN_EMAIL = 'gaugehouse1998@gmail.com';
+export const OFFICIAL_ADMIN_EMAIL = 'parusahsan1@gmail.com';
 const COMPLETE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function parseArgs(argv) {
