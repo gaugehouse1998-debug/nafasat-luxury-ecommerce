@@ -132,6 +132,15 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   ]);
 
   useEffect(() => {
+    if (isOpen && !currentUser) {
+      setAuthMode('login');
+      setAuthError('');
+      setAuthSuccess('');
+      setAuthPassword('');
+    }
+  }, [isOpen, currentUser?.uid]);
+
+  useEffect(() => {
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
