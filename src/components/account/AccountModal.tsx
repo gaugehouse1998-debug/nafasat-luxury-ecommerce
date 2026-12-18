@@ -61,6 +61,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [authSuccess, setAuthSuccess] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
 
+  const changeAuthMode = (mode: 'login' | 'register' | 'forgot') => {
+    setAuthMode(mode);
+    setAuthError('');
+    setAuthSuccess('');
+  };
+
   // Orders
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
@@ -141,8 +147,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         await sendResetEmail(authEmail);
         setAuthSuccess('Password reset link sent to your email.');
       }
-    } catch (err: any) {
-      setAuthError(err.message || 'Authentication failed. Please check credentials.');
+    } catch (err: unknown) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Authentication failed. Please check your details and try again.'
+      );
     } finally {
       setIsAuthLoading(false);
     }
@@ -346,7 +354,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   <div>
                     Don't have an account?{' '}
                     <button
-                      onClick={() => setAuthMode('register')}
+                      onClick={() => changeAuthMode('register')}
                       className="text-[#C5A46D] font-semibold hover:underline"
                     >
                       Create one
@@ -354,7 +362,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   </div>
                   <div>
                     <button
-                      onClick={() => setAuthMode('forgot')}
+                      onClick={() => changeAuthMode('forgot')}
                       className="text-[#77716A] hover:underline text-[11px]"
                     >
                       Forgot your password?
@@ -365,7 +373,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                 <div>
                   Already have an account?{' '}
                   <button
-                    onClick={() => setAuthMode('login')}
+                    onClick={() => changeAuthMode('login')}
                     className="text-[#C5A46D] font-semibold hover:underline"
                   >
                     Sign In
