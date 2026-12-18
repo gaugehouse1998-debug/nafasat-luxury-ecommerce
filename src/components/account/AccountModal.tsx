@@ -87,28 +87,49 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [profileMsg, setProfileMsg] = useState('');
 
   useEffect(() => {
+    let active = true;
+
     if (!currentUser) {
       setActiveTab('auth');
-    } else {
-      setActiveTab('orders');
-      setDisplayName(userProfile?.displayName || currentUser.displayName || '');
-      setPhoneNumber(userProfile?.phoneNumber || '');
-      loadOrders();
-    }
-  }, [currentUser]);
-
-  const loadOrders = async () => {
-    if (!currentUser) return;
-    setIsLoadingOrders(true);
-    try {
-      const userOrders = await getUserOrders(currentUser.uid);
-      setOrders(userOrders);
-    } catch (err) {
-      console.warn('Orders load note:', err);
-    } finally {
+      setOrders([]);
+      setSelectedOrder(null);
       setIsLoadingOrders(false);
+      setDisplayName('');
+      setPhoneNumber('');
+      return () => {
+        active = false;
+      };
     }
-  };
+
+    const accountUid = currentUser.uid;
+    setActiveTab('orders');
+    setOrders([]);
+    setSelectedOrder(null);
+    setDisplayName(userProfile?.displayName || currentUser.displayName || '');
+    setPhoneNumber(userProfile?.phoneNumber || '');
+    setIsLoadingOrders(true);
+
+    getUserOrders(accountUid)
+      .then((userOrders) => {
+        if (active) setOrders(userOrders);
+      })
+      .catch((err) => {
+        console.warn('Orders load note:', err);
+      })
+      .finally(() => {
+        if (active) setIsLoadingOrders(false);
+      });
+
+    return () => {
+      // Ignore a previous account's delayed response after logout or account switching.
+      active = false;
+    };
+  }, [
+    currentUser?.uid,
+    currentUser?.displayName,
+    userProfile?.displayName,
+    userProfile?.phoneNumber,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
