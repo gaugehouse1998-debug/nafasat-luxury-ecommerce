@@ -480,6 +480,59 @@ describe('Storefront Customer Flows & UI', () => {
     });
   });
 
+  it('keeps customer wishlists isolated when accounts change on the same browser', async () => {
+    mockAuthState.currentUser = {
+      uid: 'customer-a',
+      email: 'a@example.com',
+      displayName: 'Customer A',
+    };
+    mockGetUserWishlist.mockImplementation(async (uid: string) =>
+      uid === 'customer-a' ? ['private-a'] : ['private-b']
+    );
+
+    const WishlistProbe: React.FC = () => {
+      const { wishlist } = useWishlist();
+      return <div data-testid="account-wishlist">{wishlist.join(',')}</div>;
+    };
+
+    const { rerender } = render(
+      <WishlistProvider>
+        <WishlistProbe />
+      </WishlistProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('account-wishlist')).toHaveTextContent('private-a');
+    });
+
+    mockAuthState.currentUser = {
+      uid: 'customer-b',
+      email: 'b@example.com',
+      displayName: 'Customer B',
+    };
+    rerender(
+      <WishlistProvider>
+        <WishlistProbe />
+      </WishlistProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('account-wishlist')).toHaveTextContent('private-b');
+      expect(screen.getByTestId('account-wishlist')).not.toHaveTextContent('private-a');
+    });
+
+    mockAuthState.currentUser = null;
+    rerender(
+      <WishlistProvider>
+        <WishlistProbe />
+      </WishlistProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('account-wishlist')).toBeEmptyDOMElement();
+    });
+  });
+
   it('clears a previous sign-in error when switching to account registration', async () => {
     const user = userEvent.setup();
     mockAuthState.currentUser = null;
