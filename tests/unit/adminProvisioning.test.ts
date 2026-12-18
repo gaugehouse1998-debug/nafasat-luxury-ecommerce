@@ -11,11 +11,11 @@ import {
 } from '../../scripts/grant-admin-claim.mjs';
 
 describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
-  it('defaults to official administrator email gaugehouse1998@gmail.com and validates project ID', () => {
-    expect(OFFICIAL_ADMIN_EMAIL).toBe('gaugehouse1998@gmail.com');
+  it('defaults to official administrator email parusahsan1@gmail.com and validates project ID', () => {
+    expect(OFFICIAL_ADMIN_EMAIL).toBe('parusahsan1@gmail.com');
     expect(EXPECTED_PROJECT_ID).toBe('gen-lang-client-0377346088');
     expect(parseArgs([])).toEqual({
-      email: 'gaugehouse1998@gmail.com',
+      email: 'parusahsan1@gmail.com',
       revoke: false,
       revokeEmail: '',
       expectedUid: '',
@@ -44,7 +44,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
     await expect(
       provisionAdminClaim({
         auth: mockAuthMissing,
-        email: 'gaugehouse1998@gmail.com',
+        email: 'parusahsan1@gmail.com',
         projectId: EXPECTED_PROJECT_ID,
       })
     ).rejects.toThrow(/No existing Firebase Authentication account found/i);
@@ -53,7 +53,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
     const mockAuthUidMismatch = {
       getUserByEmail: vi.fn().mockResolvedValue({
         uid: 'Zvva9EugjJS1XNrmhBn8u8UCbYk2',
-        email: 'gaugehouse1998@gmail.com',
+        email: 'parusahsan1@gmail.com',
         customClaims: {},
       }),
       setCustomUserClaims: vi.fn(),
@@ -63,7 +63,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
     await expect(
       provisionAdminClaim({
         auth: mockAuthUidMismatch,
-        email: 'gaugehouse1998@gmail.com',
+        email: 'parusahsan1@gmail.com',
         expectedUid: 'different-uid',
         projectId: EXPECTED_PROJECT_ID,
       })
@@ -75,7 +75,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
     const mockAuthFirstRun = {
       getUserByEmail: vi.fn().mockResolvedValue({
         uid: 'Zvva9EugjJS1XNrmhBn8u8UCbYk2',
-        email: 'gaugehouse1998@gmail.com',
+        email: 'parusahsan1@gmail.com',
         customClaims: { tier: 'founder' },
       }),
       createUser: vi.fn(),
@@ -84,7 +84,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
       setCustomUserClaims: vi.fn().mockResolvedValue(undefined),
       getUser: vi.fn().mockResolvedValue({
         uid: 'Zvva9EugjJS1XNrmhBn8u8UCbYk2',
-        email: 'gaugehouse1998@gmail.com',
+        email: 'parusahsan1@gmail.com',
         customClaims: { tier: 'founder', admin: true },
       }),
     };
@@ -109,21 +109,21 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
     const mockAuthRepeatRun = {
       getUserByEmail: vi.fn().mockResolvedValue({
         uid: 'Zvva9EugjJS1XNrmhBn8u8UCbYk2',
-        email: 'gaugehouse1998@gmail.com',
+        email: 'parusahsan1@gmail.com',
         customClaims: { tier: 'founder', admin: true },
       }),
       createUser: vi.fn(),
       setCustomUserClaims: vi.fn(),
       getUser: vi.fn().mockResolvedValue({
         uid: 'Zvva9EugjJS1XNrmhBn8u8UCbYk2',
-        email: 'gaugehouse1998@gmail.com',
+        email: 'parusahsan1@gmail.com',
         customClaims: { tier: 'founder', admin: true },
       }),
     };
 
     const second = await provisionAdminClaim({
       auth: mockAuthRepeatRun,
-      email: 'gaugehouse1998@gmail.com',
+      email: 'parusahsan1@gmail.com',
       projectId: EXPECTED_PROJECT_ID,
     });
 
@@ -180,7 +180,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
         .fn()
         .mockResolvedValueOnce({
           uid: 'Zvva9EugjJS1XNrmhBn8u8UCbYk2',
-          email: 'gaugehouse1998@gmail.com',
+          email: 'parusahsan1@gmail.com',
           customClaims: { admin: true },
         })
         .mockResolvedValueOnce({
@@ -192,7 +192,7 @@ describe('Admin provisioning script (scripts/grant-admin-claim.mjs)', () => {
 
     const report = await verifyAdminMigration({
       auth: mockAuthVerify,
-      email: 'gaugehouse1998@gmail.com',
+      email: 'parusahsan1@gmail.com',
       revokeEmail: 'retired-admin@example.com',
       projectId: EXPECTED_PROJECT_ID,
     });
