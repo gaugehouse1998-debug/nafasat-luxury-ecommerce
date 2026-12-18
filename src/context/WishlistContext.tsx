@@ -10,67 +10,98 @@ interface WishlistContextType {
 }
 
 const WishlistContext = createContext<WishlistContextType | undefined>(undefined);
+const GUEST_WISHLIST_KEY = 'nafasat_wishlist_guest';
 
-function loadLocalWishlist(): string[] {
+function userWishlistKey(uid: string): string {
+  return `nafasat_wishlist_user_${uid}`;
+}
+
+function loadLocalWishlist(key: string): string[] {
   try {
-    const saved = localStorage.getItem('nafasat_wishlist');
+    const saved = localStorage.getItem(key);
     if (!saved) return [];
     const parsed = JSON.parse(saved);
     return Array.isArray(parsed)
-      ? parsed.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+      ? Array.from(
+          new Set(
+            parsed.filter(
+              (id): id is string => typeof id === 'string' && id.trim().length > 0
+            )
+          )
+        ).slice(0, 200)
       : [];
   } catch {
     return [];
   }
 }
 
+function saveLocalWishlist(key: string, productIds: string[]): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(productIds.slice(0, 200)));
+  } catch {
+    // Local persistence is best-effort; Firestore remains the signed-in source of truth.
+  }
+}
+
 export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentUser } = useAuth();
-  const [wishlist, setWishlist] = useState<string[]>(loadLocalWishlist);
+  const uid = currentUser?.uid || null;
+  const [wishlist, setWishlist] = useState<string[]>(() =>
+    loadLocalWishlist(GUEST_WISHLIST_KEY)
+  );
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('nafasat_wishlist', JSON.stringify(wishlist));
-    } catch {
-      // ignore storage errors
-    }
-  }, [wishlist]);
-
-  // Sync per-user wishlist from Firestore when authenticated
+  // Each signed-in account gets a separate local cache and Firestore document.
+  // Guest data is intentionally not merged into another customer's account.
   useEffect(() => {
     let active = true;
-    if (!currentUser?.uid) return;
+
+    if (!uid) {
+      setWishlist(loadLocalWishlist(GUEST_WISHLIST_KEY));
+      return () => {
+        active = false;
+      };
+    }
+
+    const storageKey = userWishlistKey(uid);
+    const localForThisUser = loadLocalWishlist(storageKey);
+    setWishlist(localForThisUser);
 
     (async () => {
       try {
-        const remote = await getUserWishlist(currentUser.uid);
+        const remote = await getUserWishlist(uid);
         if (!active) return;
 
-        const local = loadLocalWishlist();
-        const merged = Array.from(new Set([...remote, ...local])).slice(0, 200);
+        const merged = Array.from(new Set([...remote, ...localForThisUser])).slice(0, 200);
         setWishlist(merged);
-        if (merged.length > remote.length) {
-          await saveUserWishlist(currentUser.uid, merged);
+        saveLocalWishlist(storageKey, merged);
+
+        if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+          await saveUserWishlist(uid, merged);
         }
       } catch {
-        // Non-fatal fallback to local list
+        // Keep the account-scoped local cache available when offline.
       }
     })();
 
     return () => {
       active = false;
     };
-  }, [currentUser?.uid]);
+  }, [uid]);
 
   const toggleWishlist = (productId: string) => {
+    if (!productId.trim()) return;
+
     setWishlist((prev) => {
       const next = prev.includes(productId)
         ? prev.filter((id) => id !== productId)
         : [...prev, productId].slice(0, 200);
 
-      if (currentUser?.uid) {
-        saveUserWishlist(currentUser.uid, next).catch(() => {
-          // Non-fatal if offline; localStorage still retains update
+      const storageKey = uid ? userWishlistKey(uid) : GUEST_WISHLIST_KEY;
+      saveLocalWishlist(storageKey, next);
+
+      if (uid) {
+        saveUserWishlist(uid, next).catch(() => {
+          // Account-scoped local storage retains the change if the network is unavailable.
         });
       }
       return next;
