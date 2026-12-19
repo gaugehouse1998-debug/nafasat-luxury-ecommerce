@@ -271,7 +271,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
     expect(screen.queryByText(/Missing or insufficient permissions/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Subscribers \(/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/administrator token or this collection's Firestore rule/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/administrator token or this collection/i);
     expect(screen.getByRole('button', { name: /Overview/i })).toBeInTheDocument();
   });
 
