@@ -179,6 +179,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuthState.currentUser = null;
+    mockAuthState.userProfile = null;
     mockAuthState.isAdmin = false;
     mockAuthState.updateAdminProfile.mockResolvedValue(undefined);
     mockAuthState.requestAdminEmailChange.mockResolvedValue(undefined);
