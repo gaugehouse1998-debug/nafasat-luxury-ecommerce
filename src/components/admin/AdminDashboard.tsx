@@ -2832,7 +2832,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <input id="admin-new-email" type="email" required value={newAdminEmail} onChange={(e) => setNewAdminEmail(e.target.value)} placeholder="new-address@example.com" className="w-full p-2.5 border border-[#E8E1D8] bg-[#FAF8F3] focus:outline-none focus:border-[#C5A46D]" />
                       </div>
                       <div>
-                        <label htmlFor="admin-email-current-password" className="block uppercase font-semibold text-[#24211F] mb-1">Current Password *</label>
+                        <label htmlFor="admin-email-current-password" className="block uppercase font-semibold text-[#24211F] mb-1">Password to Confirm Email Change *</label>
                         <input id="admin-email-current-password" type="password" required autoComplete="current-password" value={emailCurrentPassword} onChange={(e) => setEmailCurrentPassword(e.target.value)} className="w-full p-2.5 border border-[#E8E1D8] bg-[#FAF8F3] focus:outline-none focus:border-[#C5A46D]" />
                       </div>
                       <button type="submit" disabled={emailChangeSaving} className="px-6 py-3 border border-[#24211F] text-[#24211F] text-xs uppercase tracking-widest font-semibold hover:bg-[#F3EEE7] transition disabled:opacity-50">
