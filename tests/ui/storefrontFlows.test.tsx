@@ -318,6 +318,7 @@ describe('Storefront Customer Flows & UI', () => {
       ...INITIAL_SETTINGS,
       codEnabled: false,
       bankTransferEnabled: true,
+      bankDetails: 'Verified test account details',
       easypaisaEnabled: false,
       jazzcashEnabled: false,
     };
@@ -400,7 +401,7 @@ describe('Storefront Customer Flows & UI', () => {
     });
   });
 
-  it('CheckoutModal disables checkout submission when 0 payment channels are enabled', async () => {
+  it('CheckoutModal disables checkout when enabled manual payment channels have no payment instructions', async () => {
     const user = userEvent.setup();
     mockAuthState.currentUser = {
       uid: 'cust-1',
@@ -429,7 +430,8 @@ describe('Storefront Customer Flows & UI', () => {
     const noPaymentSettings: StoreSettings = {
       ...INITIAL_SETTINGS,
       codEnabled: false,
-      bankTransferEnabled: false,
+      // The payment channel is toggled on, but it must remain unavailable without verified instructions.
+      bankTransferEnabled: true,
       easypaisaEnabled: false,
       jazzcashEnabled: false,
     };
