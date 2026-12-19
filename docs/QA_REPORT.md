@@ -20,6 +20,7 @@
 | Retired Admin & Password Leak Scan | `grep -rnEi "<retired-email>\|ADMIN_INITIAL_PASSWORD=" src functions/src scripts docs` | **PASSED** | Zero retired-admin references and zero hardcoded passwords/PINs in active code or config |
 | Native Popup Audit | `grep -rnE "\b(alert\|confirm\|prompt)\(" src` | **PASSED** | Zero `window.alert`, `window.confirm`, or `window.prompt` calls in `src/` |
 | Live Firebase Auth Claim Migration | `node scripts/grant-admin-claim.mjs ... --verify` | **PENDING OWNER CLOUD SHELL** | The official `parusahsan1@gmail.com` `admin: true` custom claim has not been live-verified in this audit. Run the documented owner-authorized Cloud Shell migration and verification. |
+| Cloudflare Worker Runtime | `https://nafasat-api.gaugehouse1998.workers.dev/health` | **NOT VERIFIED** | Source code and CI syntax checks are present, but runtime secrets and live endpoint response were not verifiable during this audit. Confirm both configuration flags are true before accepting online orders. |
 | Firestore & Storage Rules Emulator Suite | GitHub Actions run #47 | **PASSED** | Latest deployment workflow completed the Firestore and Storage emulator rules test step successfully on 2026-12-18. |
 | Playwright Browser E2E | GitHub Actions run #47 | **PASSED** | Latest deployment workflow installed Chromium and passed desktop/mobile browser E2E tests on 2026-12-18. |
 
