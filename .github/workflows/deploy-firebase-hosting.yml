@@ -126,6 +126,10 @@ jobs:
         if: steps.firebase-credentials.outputs.enabled == 'true'
         run: node scripts/ensure-nafasat-admin-claim.mjs
 
+      - name: Ensure verified Nafasat administrator claim
+        if: steps.firebase-credentials.outputs.enabled == 'true'
+        run: node scripts/ensure-nafasat-admin-claim.mjs
+
       - name: Prepare multi-site Firebase Hosting deploy config
         run: |
           node <<'NODE'
