@@ -6,8 +6,8 @@ import { INITIAL_SETTINGS } from '../../src/data/initialData';
 import { Product, Order, Review, Subscriber } from '../../src/types';
 
 const mockAuthState = {
-  currentUser: null as { uid: string; email: string; displayName: string } | null,
-  userProfile: null,
+  currentUser: null as { uid: string; email: string; displayName: string; emailVerified?: boolean } | null,
+  userProfile: null as { uid: string; email: string; displayName?: string; phoneNumber?: string; role: 'admin' | 'customer' } | null,
   isAdmin: false,
   isLoading: false,
   signUpWithEmail: vi.fn(),
@@ -303,7 +303,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
 
     await user.click(screen.getByRole('button', { name: /^Security$/i }));
     await user.type(screen.getByLabelText(/New Login Email/i), 'owner@example.com');
-    await user.type(screen.getByLabelText(/Current Password/i).parentElement?.querySelector('input') as HTMLInputElement, 'CurrentAdminPass123!');
+    await user.type(screen.getByLabelText(/Current Password/i, { selector: '#admin-email-current-password' }), 'CurrentAdminPass123!');
     await user.click(screen.getByRole('button', { name: /Verify New Login Email/i }));
 
     await waitFor(() => {
