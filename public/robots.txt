@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gen-lang-client-0377346088.web.app/sitemap.xml
+Sitemap: https://nafasat.web.app/sitemap.xml
