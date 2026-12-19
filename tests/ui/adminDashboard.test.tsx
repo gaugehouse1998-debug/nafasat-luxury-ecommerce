@@ -265,7 +265,9 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Active Order Value/i)).toBeInTheDocument();
-      expect(screen.getByText('Rs. 35,000')).toBeInTheDocument();
+      const orderValueCard = screen.getByText(/Active Order Value/i).parentElement;
+      expect(orderValueCard).toHaveTextContent('Rs. 35,000');
+      expect(orderValueCard).not.toHaveTextContent('Rs. 55,000');
       expect(screen.getByText(/Excludes cancelled\/returned orders; payments are not reconciled/i)).toBeInTheDocument();
     });
   });
