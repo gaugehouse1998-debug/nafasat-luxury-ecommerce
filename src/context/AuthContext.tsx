@@ -379,7 +379,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error('Administrator privileges could not be verified. Please sign in again.');
     }
     const cleanEmail = newEmail.trim().toLowerCase();
-    if (!cleanEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail)) {
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       throw new Error('Please enter a valid new email address.');
     }
     if (cleanEmail === user.email.toLowerCase()) {
@@ -413,6 +413,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsAdmin(false);
       return false;
     }
+    await reload(user);
+    setCurrentUser(user);
     const verified = await evaluateAdminStatus(user, true);
     setIsAdmin(verified);
     return verified;
