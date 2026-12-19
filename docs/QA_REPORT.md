@@ -19,9 +19,9 @@
 | Firestore Rules Deployment | `deploy_firebase` | **PASSED** | `firestore.rules` deployed to project `gen-lang-client-0377346088` |
 | Retired Admin & Password Leak Scan | `grep -rnEi "<retired-email>\|ADMIN_INITIAL_PASSWORD=" src functions/src scripts docs` | **PASSED** | Zero retired-admin references and zero hardcoded passwords/PINs in active code or config |
 | Native Popup Audit | `grep -rnE "\b(alert\|confirm\|prompt)\(" src` | **PASSED** | Zero `window.alert`, `window.confirm`, or `window.prompt` calls in `src/` |
-| Live Firebase Auth Claim Migration | `node scripts/grant-admin-claim.mjs --email parusahsan1@gmail.com --revoke-email gaugehouse1998@gmail.com` | **PENDING OWNER CLOUD SHELL** | The new Firebase Authentication account exists, but its `admin: true` custom claim has not yet been live-verified. Grant the claim and revoke the previous admin claim from the project owner's authenticated Cloud Shell. |
-| Firestore & Storage Rules Emulator Suite | `npm run test:rules` (`@firebase/rules-unit-testing`) | **BLOCKED (Env)** | `firebase` CLI present (`/usr/local/bin/firebase`), **Java JRE (`java`) missing** in container; 10 rules tests ready to execute locally |
-| Playwright Browser E2E | `npm run test:e2e` (`npx playwright test`) | **BLOCKED (Env)** | Discovered 2 desktop/mobile tests (`1440x900`, `390x844`), failed to launch browser because Chromium headless shell binary is not installed in container |
+| Live Firebase Auth Claim Migration | `node scripts/grant-admin-claim.mjs ... --verify` | **PENDING OWNER CLOUD SHELL** | The official `parusahsan1@gmail.com` `admin: true` custom claim has not been live-verified in this audit. Run the documented owner-authorized Cloud Shell migration and verification. |
+| Firestore & Storage Rules Emulator Suite | GitHub Actions run #47 | **PASSED** | Latest deployment workflow completed the Firestore and Storage emulator rules test step successfully on 2026-12-18. |
+| Playwright Browser E2E | GitHub Actions run #47 | **PASSED** | Latest deployment workflow installed Chromium and passed desktop/mobile browser E2E tests on 2026-12-18. |
 
 ---
 
@@ -53,7 +53,7 @@
 
 ## 3. Latest GitHub Actions Deployment Check — 2026-12-18
 
-- Firebase workflow run [#14](https://github.com/gaugehouse1998-debug/nafasat-luxury-ecommerce/actions/runs/50293508756) completed successfully on commit `9e8bfe1`.
-- Type-check, unit/UI tests, desktop/mobile Playwright E2E, Firestore/Storage emulator rules tests, production asset verification, Google Cloud authentication, Firebase Hosting deployment, and live homepage/JavaScript bundle verification all passed.
-- The Firebase Hosting workflow deploys **Hosting only**. It does not deploy Cloud Functions. Functions must be built and deployed separately using the owner-authorized Cloud Shell runbook.
-- A successful GitHub deployment does not prove the new administrator's custom claim is present; the live `--verify` command is still required.
+- Latest Firebase workflow run [#47](https://github.com/gaugehouse1998-debug/nafasat-luxury-ecommerce/actions/runs/50315847918) completed successfully on commit `a35a6df`.
+- The latest run passed Worker JavaScript syntax validation, frontend type-check, Cloud Functions compilation, unit/UI tests, desktop/mobile Playwright E2E, Firestore/Storage emulator rules tests, Firebase Hosting bundle verification, Google Cloud authentication, deployment to both Firebase Hosting sites, and live homepage/JavaScript bundle checks.
+- The Firebase workflow deploys **Hosting only**. It does not deploy the Cloudflare Worker, Firestore rules, or Cloud Functions. The Worker must be deployed through Cloudflare using the instructions in `workers/nafasat-api/README.md`.
+- Worker runtime secret readiness and the live admin custom claim were not verified by the Hosting deployment workflow. A successful deployment does not prove either is configured.
