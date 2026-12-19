@@ -357,7 +357,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
     expect(confirmSpy).not.toHaveBeenCalled();
   });
 
-  it('reorders product images in lockstep with imageStoragePaths, deletes via in-app dialog, moderates reviews, manages subscribers, and initializes demo data non-destructively', async () => {
+  it('reorders product images, deletes via in-app dialog, moderates reviews, and manages subscribers', async () => {
     const user = userEvent.setup();
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const confirmSpy = vi.spyOn(window, 'confirm').mockImplementation(() => true);
