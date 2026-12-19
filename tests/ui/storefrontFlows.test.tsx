@@ -278,6 +278,12 @@ describe('Storefront Customer Flows & UI', () => {
     });
   });
 
+  it('does not ship unverified bank or mobile-wallet details in default store settings', () => {
+    expect(INITIAL_SETTINGS.bankDetails).toBe('');
+    expect(INITIAL_SETTINGS.easypaisaDetails).toBe('');
+    expect(INITIAL_SETTINGS.jazzcashDetails).toBe('');
+  });
+
   it('CheckoutModal enforces auth gate, adapts to disabled COD, blocks when 0 payment channels enabled, and prevents double submit', async () => {
     const user = userEvent.setup();
 
@@ -318,6 +324,7 @@ describe('Storefront Customer Flows & UI', () => {
       ...INITIAL_SETTINGS,
       codEnabled: false,
       bankTransferEnabled: true,
+      bankDetails: 'Verified test account details',
       easypaisaEnabled: false,
       jazzcashEnabled: false,
     };
@@ -400,7 +407,7 @@ describe('Storefront Customer Flows & UI', () => {
     });
   });
 
-  it('CheckoutModal disables checkout submission when 0 payment channels are enabled', async () => {
+  it('CheckoutModal disables checkout when enabled manual payment channels have no payment instructions', async () => {
     const user = userEvent.setup();
     mockAuthState.currentUser = {
       uid: 'cust-1',
@@ -429,7 +436,8 @@ describe('Storefront Customer Flows & UI', () => {
     const noPaymentSettings: StoreSettings = {
       ...INITIAL_SETTINGS,
       codEnabled: false,
-      bankTransferEnabled: false,
+      // The payment channel is toggled on, but it must remain unavailable without verified instructions.
+      bankTransferEnabled: true,
       easypaisaEnabled: false,
       jazzcashEnabled: false,
     };

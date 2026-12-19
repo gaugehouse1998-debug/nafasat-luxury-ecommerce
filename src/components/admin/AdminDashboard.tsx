@@ -1053,7 +1053,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   // Metrics
-  const totalSales = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+  const activeOrders = orders.filter((order) => !['Cancelled', 'Returned'].includes(order.status));
+  const totalSales = activeOrders.reduce((sum, order) => sum + (order.total || 0), 0);
   const pendingOrdersCount = orders.filter((o) => o.status === 'Pending').length;
   const deliveredOrdersCount = orders.filter((o) => o.status === 'Delivered').length;
   const lowStockProducts = products.filter((p) => p.stock <= 5);
@@ -1128,14 +1129,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            {isAdmin && (
+            {isAdmin && !import.meta.env.PROD && (
               <>
                 <button
                   type="button"
                   onClick={handleInitializeDemoData}
                   disabled={isLoading}
                   className="px-3 py-1.5 bg-[#FAF8F3]/10 hover:bg-[#C5A46D] text-white text-xs font-semibold uppercase tracking-wider rounded border border-[#C5A46D]/50 flex items-center gap-1.5 transition disabled:opacity-50"
-                  title="Insert missing demo products/categories without overwriting live items"
+                  title="Development-only utility; hidden in production builds"
                 >
                   <Database className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Initialize Demo Data</span>
@@ -1538,13 +1539,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="p-5 bg-white border border-[#E8E1D8] shadow-sm">
                       <div className="text-[10px] uppercase tracking-wider text-[#77716A] font-semibold">
-                        Gross Store Revenue
+                        Active Order Value
                       </div>
                       <div className="font-serif text-2xl font-bold text-[#24211F] mt-1">
                         {formatPKR(totalSales)}
                       </div>
                       <div className="text-[11px] text-emerald-700 mt-1">
-                        From {orders.length} authenticated orders
+                        Excludes cancelled/returned orders; payments are not reconciled
                       </div>
                     </div>
 
@@ -2338,6 +2339,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     <h4 className="font-serif text-sm font-semibold text-[#24211F] uppercase tracking-wider">
                       Payment Channels (Pakistan)
                     </h4>
+                    <p className="text-[11px] leading-relaxed text-amber-800 bg-amber-50 border border-amber-200 p-2">
+                      Manual transfer options appear at checkout only when enabled and their payment instructions are filled in. Verify each bank account, IBAN and mobile wallet number before saving. Transfers are still verified manually; an order submission is not proof of payment.
+                    </p>
 
                     <div className="space-y-2">
                       <label className="flex items-center gap-2 text-xs font-semibold text-[#24211F] cursor-pointer">

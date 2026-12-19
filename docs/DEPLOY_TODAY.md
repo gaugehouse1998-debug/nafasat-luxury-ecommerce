@@ -12,7 +12,7 @@
 
 - **Official Commercial Production Storefront → Firebase Hosting (`https://nafasat.web.app`)**  
   Legacy hosting alias remains available at `https://gen-lang-client-0377346088.web.app`.  
-  All live e-commerce checkout, patron accounts, admin management, and Cloud Functions order processing run on Firebase Hosting backed by Firebase Auth, Firestore, Storage, and Cloud Functions v2.
+  Customer accounts and the storefront run on Firebase Hosting backed by Firebase Auth, Firestore, and Storage. The current frontend sends order creation, admin order-status/cancellation, and review-moderation mutations to the Cloudflare Worker API at `https://nafasat-api.gaugehouse1998.workers.dev`. The `functions/` directory contains a parallel Firebase callable implementation that CI builds, but the current frontend does not call those functions.
 - **GitHub Pages (`https://gaugehouse1998-debug.github.io/nafasat-luxury-ecommerce/`) → Non-Transactional Visual Preview Only**  
   Per [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits), GitHub Pages must not host live commercial transactions or collect customer credentials/PII. The app automatically enforces **Visual Preview Mode** on `*.github.io` hosts, disabling order placement, patron/admin sign-in, and newsletter collection there.
 
@@ -30,7 +30,7 @@
    gcloud auth application-default login
    gcloud auth application-default set-quota-project gen-lang-client-0377346088
    ```
-4. **Blaze (Pay-as-you-go) Billing Plan** on Firebase project `gen-lang-client-0377346088` for Cloud Functions v2 (`placeOrder`, `setOrderStatus`, `cancelOrder`, `moderateReview`).
+4. A **Blaze (Pay-as-you-go) Billing Plan** is needed only if you choose to deploy/use the optional Firebase Cloud Functions implementation. The current storefront mutation path uses the Cloudflare Worker and Firestore REST API.
 
 ---
 
@@ -44,10 +44,12 @@ npm install --prefix functions
 npm run functions:build
 ```
 
-### B. Deploy Firestore Rules, Firestore Indexes, Storage Rules & Cloud Functions
+### B. Deploy Firestore Rules, Firestore Indexes & Storage Rules
 ```bash
-firebase deploy --only firestore:rules,firestore:indexes,storage,functions
+firebase deploy --only firestore:rules,firestore:indexes,storage
 ```
+
+The current storefront does not call the parallel Firebase callable functions in `functions/`. Deploy them separately only if you intentionally switch the frontend to that backend.
 
 > **Note:** `firebase.json` targets the named Firestore database `ai-studio-nafasatluxuryeco-87ef4751-3fbe-4f86-a3ab-55e46bbb8975`. Do not switch the client or Functions config to `(default)`.
 
@@ -102,7 +104,11 @@ To enable its deployment step:
 
 When the secret is absent, the workflow still verifies the build and tests, then explicitly skips the live deployment with a warning. Once the secret is saved, run the workflow again. Rotate or delete the service-account key if it is ever exposed.
 
-## 4. Deploy Non-Transactional Visual Preview to GitHub Pages
+## 4. Configure & Deploy the Current Cloudflare Worker API
+
+The live storefront calls `https://nafasat-api.gaugehouse1998.workers.dev`. In Cloudflare Workers, use repository `gaugehouse1998-debug/nafasat-luxury-ecommerce`, branch `main`, root directory `/workers/nafasat-api`, no build command, and deploy command `npx wrangler deploy`. Set the `FIREBASE_API_KEY` and `FIREBASE_SERVICE_ACCOUNT_JSON` secrets exactly as documented in `workers/nafasat-api/README.md`; grant the dedicated service account `roles/datastore.user` only. Then verify `/health` returns `ok: true`, `authConfigured: true`, and `firestoreCredentialsConfigured: true`. The GitHub Hosting workflow only syntax-checks the Worker; it does not deploy it.
+
+## 5. Deploy Non-Transactional Visual Preview to GitHub Pages
 
 1. Commit and push changes to `main`:
    ```bash
@@ -113,11 +119,12 @@ When the secret is absent, the workflow still verifies the build and tests, then
 
 ---
 
-## 5. Post-Launch Verification Checklist
+## 6. Post-Launch Verification Checklist
 
 1. Open the production Firebase Hosting URL (`https://nafasat.web.app`) and confirm zero console errors, `200` responses for `/assets/*.js` and `/assets/*.css`, and full storefront rendering on desktop (`1440x900`) and mobile (`390x844`).
 2. Sign into **Admin Portal** on Firebase Hosting as `parusahsan1@gmail.com` and verify:
    - Dashboard loads and **Security -> Update Administrator Password** re-authenticates and rotates password cleanly.
    - Sign out clears admin state and returns to the restricted login view.
 3. Verify a normal customer account cannot open Admin Dashboard and that customer wishlist, reviews, and `placeOrder` checkout succeed on Firebase Hosting.
-4. Open the GitHub Pages preview URL (`https://gaugehouse1998-debug.github.io/nafasat-luxury-ecommerce/`) and confirm it renders the storefront cleanly in **Visual Preview Mode** without collecting customer credentials, PII, or orders.
+4. Verify the Cloudflare Worker `/health` endpoint and place a real low-value test order using a confirmed payment method; cancel it and verify the stock is restored. Do not treat an HTTP-successful order as proof that a manual transfer was received.
+5. Open the GitHub Pages preview URL (`https://gaugehouse1998-debug.github.io/nafasat-luxury-ecommerce/`) and confirm it renders the storefront cleanly in **Visual Preview Mode** without collecting customer credentials, PII, or orders.

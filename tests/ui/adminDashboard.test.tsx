@@ -236,7 +236,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
 
     expect(screen.getByText(/Administrator Authentication/i)).toBeInTheDocument();
     expect(screen.getByText(/customer@example\.com/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Gross Store Revenue/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Active Order Value/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Security$/i })).not.toBeInTheDocument();
     expect(mockGetAllProductsAdmin).not.toHaveBeenCalled();
     expect(mockGetOrders).not.toHaveBeenCalled();
@@ -249,6 +249,26 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
       expect(
         screen.getByText(/refreshed Firebase ID token still lacks the verified administrator claim/i)
       ).toBeInTheDocument();
+    });
+  });
+
+  it('excludes cancelled and returned orders from the active order value KPI', async () => {
+    mockAuthState.currentUser = { uid: 'admin-uid', email: 'admin@example.com', displayName: 'Admin' };
+    mockAuthState.isAdmin = true;
+    mockGetOrders.mockResolvedValue([
+      { ...SAMPLE_ORDERS[0], total: 35000, status: 'Pending' },
+      { ...SAMPLE_ORDERS[0], id: 'ord-cancelled', orderNumber: 'NF-2026-CANCELLED', total: 12000, status: 'Cancelled' },
+      { ...SAMPLE_ORDERS[0], id: 'ord-returned', orderNumber: 'NF-2026-RETURNED', total: 8000, status: 'Returned' },
+    ]);
+
+    render(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Active Order Value/i)).toBeInTheDocument();
+      const orderValueCard = screen.getByText(/Active Order Value/i).parentElement;
+      expect(orderValueCard).toHaveTextContent('Rs. 35,000');
+      expect(orderValueCard).not.toHaveTextContent('Rs. 55,000');
+      expect(screen.getByText(/Excludes cancelled\/returned orders; payments are not reconciled/i)).toBeInTheDocument();
     });
   });
 
@@ -270,7 +290,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Gross Store Revenue/i)).toBeInTheDocument();
+      expect(screen.getByText(/Active Order Value/i)).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: /Sign Out Admin/i }));
@@ -278,7 +298,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
 
     rerender(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
     expect(screen.getByText(/Administrator Authentication/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Gross Store Revenue/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Active Order Value/i)).not.toBeInTheDocument();
   });
 
   it('enforces admin password change validation and re-authentication without window.alert/confirm', async () => {
@@ -297,7 +317,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
     render(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Gross Store Revenue/i)).toBeInTheDocument();
+      expect(screen.getByText(/Active Order Value/i)).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: /^Security$/i }));
@@ -339,7 +359,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
     expect(confirmSpy).not.toHaveBeenCalled();
   });
 
-  it('reorders product images in lockstep with imageStoragePaths, deletes via in-app dialog, moderates reviews, manages subscribers, and initializes demo data non-destructively', async () => {
+  it('reorders product images, deletes via in-app dialog, moderates reviews, and manages subscribers', async () => {
     const user = userEvent.setup();
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
     const confirmSpy = vi.spyOn(window, 'confirm').mockImplementation(() => true);
@@ -354,7 +374,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
     render(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Gross Store Revenue/i)).toBeInTheDocument();
+      expect(screen.getByText(/Active Order Value/i)).toBeInTheDocument();
     });
 
     // 1. Products: Edit and reorder image 0 -> right, verify imageStoragePaths swaps too
@@ -414,13 +434,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
 
-    // 5. Initialize Demo Data button uses in-app confirmation modal
-    await user.click(screen.getByRole('button', { name: /Initialize Demo Data/i }));
-    const initDialog = screen.getByRole('alertdialog', { name: 'Initialize Missing Demo Data' });
-    await user.click(within(initDialog).getByRole('button', { name: 'Initialize Demo Data' }));
-    await waitFor(() => {
-      expect(mockInitializeMissingDemoRecords).toHaveBeenCalledTimes(1);
-    });
+    // Demo data initialization remains a development-only tool and is not part of the production UI.
 
     expect(alertSpy).not.toHaveBeenCalled();
     expect(confirmSpy).not.toHaveBeenCalled();
