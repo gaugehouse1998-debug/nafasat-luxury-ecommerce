@@ -33,9 +33,9 @@ interface CheckoutModalProps {
 function getEnabledPaymentMethods(settings: StoreSettings): PaymentMethod[] {
   const methods: PaymentMethod[] = [];
   if (settings.codEnabled) methods.push('cod');
-  if (settings.bankTransferEnabled) methods.push('bank_transfer');
-  if (settings.easypaisaEnabled) methods.push('easypaisa');
-  if (settings.jazzcashEnabled) methods.push('jazzcash');
+  if (settings.bankTransferEnabled && settings.bankDetails.trim()) methods.push('bank_transfer');
+  if (settings.easypaisaEnabled && settings.easypaisaDetails.trim()) methods.push('easypaisa');
+  if (settings.jazzcashEnabled && settings.jazzcashDetails.trim()) methods.push('jazzcash');
   return methods;
 }
 
