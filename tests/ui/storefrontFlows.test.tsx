@@ -278,6 +278,12 @@ describe('Storefront Customer Flows & UI', () => {
     });
   });
 
+  it('does not ship unverified bank or mobile-wallet details in default store settings', () => {
+    expect(INITIAL_SETTINGS.bankDetails).toBe('');
+    expect(INITIAL_SETTINGS.easypaisaDetails).toBe('');
+    expect(INITIAL_SETTINGS.jazzcashDetails).toBe('');
+  });
+
   it('CheckoutModal enforces auth gate, adapts to disabled COD, blocks when 0 payment channels enabled, and prevents double submit', async () => {
     const user = userEvent.setup();
 
