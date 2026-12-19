@@ -303,7 +303,7 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
 
     await user.click(screen.getByRole('button', { name: /^Security$/i }));
     await user.type(screen.getByLabelText(/New Login Email/i), 'owner@example.com');
-    await user.type(screen.getByLabelText(/Current Password/i, { selector: '#admin-email-current-password' }), 'CurrentAdminPass123!');
+    await user.type(screen.getByLabelText(/Password to Confirm Email Change/i), 'CurrentAdminPass123!');
     await user.click(screen.getByRole('button', { name: /Verify New Login Email/i }));
 
     await waitFor(() => {
