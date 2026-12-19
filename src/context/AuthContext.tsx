@@ -15,8 +15,7 @@ import {
   reauthenticateWithCredential,
   updatePassword,
 } from 'firebase/auth';
-import { httpsCallable } from 'firebase/functions';
-import { auth, functions } from '../firebase';
+import { auth } from '../firebase';
 import { UserProfile } from '../types';
 import { getUserProfile, saveUserProfile, checkIsAdmin } from '../services/storeService';
 
