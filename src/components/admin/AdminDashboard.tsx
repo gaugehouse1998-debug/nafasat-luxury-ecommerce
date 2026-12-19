@@ -1053,7 +1053,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   // Metrics
-  const totalSales = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+  const activeOrders = orders.filter((order) => !['Cancelled', 'Returned'].includes(order.status));
+  const totalSales = activeOrders.reduce((sum, order) => sum + (order.total || 0), 0);
   const pendingOrdersCount = orders.filter((o) => o.status === 'Pending').length;
   const deliveredOrdersCount = orders.filter((o) => o.status === 'Delivered').length;
   const lowStockProducts = products.filter((p) => p.stock <= 5);
@@ -1128,7 +1129,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            {isAdmin && (
+            {isAdmin && import.meta.env.DEV && (
               <>
                 <button
                   type="button"
@@ -1538,13 +1539,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="p-5 bg-white border border-[#E8E1D8] shadow-sm">
                       <div className="text-[10px] uppercase tracking-wider text-[#77716A] font-semibold">
-                        Gross Store Revenue
+                        Active Order Value
                       </div>
                       <div className="font-serif text-2xl font-bold text-[#24211F] mt-1">
                         {formatPKR(totalSales)}
                       </div>
                       <div className="text-[11px] text-emerald-700 mt-1">
-                        From {orders.length} authenticated orders
+                        Excludes cancelled/returned orders; payments are not reconciled
                       </div>
                     </div>
 
