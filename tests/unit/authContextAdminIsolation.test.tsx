@@ -36,6 +36,9 @@ vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: vi.fn(),
   signInWithEmailAndPassword: (...args: unknown[]) => mockSignInWithEmailAndPassword(...args),
   sendPasswordResetEmail: vi.fn(),
+  sendEmailVerification: vi.fn().mockResolvedValue(undefined),
+  verifyBeforeUpdateEmail: vi.fn().mockResolvedValue(undefined),
+  reload: vi.fn().mockResolvedValue(undefined),
   updateProfile: vi.fn(),
   EmailAuthProvider: {
     credential: vi.fn((email: string, pwd: string) => ({ email, pwd })),
