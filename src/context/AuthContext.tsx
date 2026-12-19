@@ -7,12 +7,16 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
+  sendEmailVerification,
+  verifyBeforeUpdateEmail,
+  reload,
   updateProfile,
   EmailAuthProvider,
   reauthenticateWithCredential,
   updatePassword,
 } from 'firebase/auth';
-import { auth } from '../firebase';
+import { httpsCallable } from 'firebase/functions';
+import { auth, functions } from '../firebase';
 import { UserProfile } from '../types';
 import { getUserProfile, saveUserProfile, checkIsAdmin } from '../services/storeService';
 
@@ -77,6 +81,9 @@ interface AuthContextType {
   signInWithEmail: (email: string, pass: string) => Promise<void>;
   adminSignInWithEmail: (email: string, pass: string) => Promise<boolean>;
   changeAdminPassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  updateAdminProfile: (displayName: string, phoneNumber: string) => Promise<void>;
+  requestAdminEmailChange: (currentPassword: string, newEmail: string) => Promise<void>;
+  sendAdminVerificationEmail: () => Promise<void>;
   refreshClaims: () => Promise<boolean>;
   sendResetEmail: (email: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -334,12 +341,80 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateAdminProfile = async (displayName: string, phoneNumber: string): Promise<void> => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('No authenticated administrator session found.');
+    const stillAdmin = await evaluateAdminStatus(user, true);
+    if (!stillAdmin) {
+      setIsAdmin(false);
+      throw new Error('Administrator privileges could not be verified. Please sign in again.');
+    }
+
+    const cleanName = displayName.trim().slice(0, 100);
+    const cleanPhone = phoneNumber.trim().slice(0, 30);
+    if (!cleanName) throw new Error('Please enter an administrator display name.');
+
+    await updateProfile(user, { displayName: cleanName });
+    const nextProfile: UserProfile = {
+      uid: user.uid,
+      email: user.email || '',
+      displayName: cleanName,
+      phoneNumber: cleanPhone,
+      role: 'admin',
+      addresses: userProfile?.addresses || [],
+      createdAt: userProfile?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await saveUserProfile(nextProfile);
+    setCurrentUser(user);
+    setUserProfile(nextProfile);
+  };
+
+  const requestAdminEmailChange = async (currentPassword: string, newEmail: string): Promise<void> => {
+    const user = auth.currentUser;
+    if (!user || !user.email) throw new Error('No authenticated administrator session found.');
+    const stillAdmin = await evaluateAdminStatus(user, true);
+    if (!stillAdmin) {
+      setIsAdmin(false);
+      throw new Error('Administrator privileges could not be verified. Please sign in again.');
+    }
+    const cleanEmail = newEmail.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error('Please enter a valid new email address.');
+    }
+    if (cleanEmail === user.email.toLowerCase()) {
+      throw new Error('The new email address is the same as the current address.');
+    }
+    if (!currentPassword) throw new Error('Enter your current password to authorize this change.');
+
+    try {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+      await verifyBeforeUpdateEmail(user, cleanEmail);
+    } catch (err) {
+      if (isSessionExpiredError(err)) await handleExpiredSession();
+      throw new Error(formatFirebaseAuthError(err, 'Unable to request the email change.'));
+    }
+  };
+
+  const sendAdminVerificationEmail = async (): Promise<void> => {
+    const user = auth.currentUser;
+    if (!user || user.email?.toLowerCase() !== 'parusahsan1@gmail.com' || user.uid !== 'dTbz2YCJyuVKfvQ7qCoYsjZLPDi2') {
+      throw new Error('Email verification is available only for the configured Nafasat administrator account.');
+    }
+    await reload(user);
+    if (user.emailVerified) return;
+    await sendEmailVerification(user);
+    setCurrentUser(user);
+  };
+
   const refreshClaims = async (): Promise<boolean> => {
     const user = auth.currentUser;
     if (!user) {
       setIsAdmin(false);
       return false;
     }
+    await reload(user);
+    setCurrentUser(user);
     const verified = await evaluateAdminStatus(user, true);
     setIsAdmin(verified);
     return verified;
@@ -375,6 +450,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithEmail,
         adminSignInWithEmail,
         changeAdminPassword,
+        updateAdminProfile,
+        requestAdminEmailChange,
+        sendAdminVerificationEmail,
         refreshClaims,
         sendResetEmail,
         logout,

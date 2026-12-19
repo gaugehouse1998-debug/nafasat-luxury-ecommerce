@@ -100,9 +100,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const {
     currentUser,
+    userProfile,
     isAdmin,
     adminSignInWithEmail,
     changeAdminPassword,
+    updateAdminProfile,
+    requestAdminEmailChange,
+    sendAdminVerificationEmail,
     refreshClaims,
     logout,
     sendResetEmail,
@@ -148,9 +152,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({});
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
 
-  // Security tab / Password Change state
+  // Security tab / Account Details and Password Change state
+  const [adminProfileName, setAdminProfileName] = useState('');
+  const [adminProfilePhone, setAdminProfilePhone] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSuccess, setProfileSuccess] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
+  const [emailChangeSaving, setEmailChangeSaving] = useState(false);
+  const [emailChangeError, setEmailChangeError] = useState('');
+  const [emailChangeSuccess, setEmailChangeSuccess] = useState('');
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
@@ -201,42 +216,50 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const loadAllAdminData = useCallback(async () => {
     setIsLoading(true);
+    const requests: Array<[string, Promise<unknown>]> = [
+      ['products', getAllProductsAdmin().then((value) => setProducts(value || []))],
+      ['orders', getOrders().then((value) => setOrders(value || []))],
+      ['categories', getCategories().then((value) => setCategories(value || []))],
+      ['banners', getBanners().then((value) => setBanners(value || []))],
+      ['coupons', getCoupons().then((value) => setCoupons(value || []))],
+      ['customers', getCustomersList().then((value) => setCustomers(value || []))],
+      ['reviews', getReviewsAdmin().then((value) => setReviews(value || []))],
+      ['subscribers', getSubscribers().then((value) => setSubscribers(value || []))],
+      ['settings', getStoreSettings().then((value) => setSettings(value || null))],
+      ['logs', getActivityLogs().then((value) => setActivityLogs(value || []))],
+    ];
+
     try {
-      const [p, o, c, b, cp, cust, rev, subs, s, logs] = await Promise.all([
-        getAllProductsAdmin(),
-        getOrders(),
-        getCategories(),
-        getBanners(),
-        getCoupons(),
-        getCustomersList(),
-        getReviewsAdmin(),
-        getSubscribers(),
-        getStoreSettings(),
-        getActivityLogs(),
-      ]);
-      setProducts(p || []);
-      setOrders(o || []);
-      setCategories(c || []);
-      setBanners(b || []);
-      setCoupons(cp || []);
-      setCustomers(cust || []);
-      setReviews(rev || []);
-      setSubscribers(subs || []);
-      setSettings(s || null);
-      setActivityLogs(logs || []);
+      const results = await Promise.allSettled(requests.map(([, request]) => request));
+      const nextErrors: Record<string, string> = {};
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          const reason = result.reason;
+          const message = reason instanceof Error ? reason.message : 'This section could not be loaded.';
+          nextErrors[requests[index][0]] = message.includes('Missing or insufficient permissions')
+            ? 'Your administrator token or this collection’s Firestore rule does not permit this list request.'
+            : message;
+        }
+      });
+      setSectionErrors(nextErrors);
     } catch (err: unknown) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Error loading administrative records.'
-      );
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to load administrative records.');
     } finally {
       setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    if (!currentUser) return;
+    setAdminProfileName(userProfile?.displayName || currentUser.displayName || '');
+    setAdminProfilePhone(userProfile?.phoneNumber || '');
+  }, [currentUser?.uid, currentUser?.displayName, userProfile?.displayName, userProfile?.phoneNumber]);
+
+  useEffect(() => {
     if (isOpen && isAdmin) {
       setActionMessage('');
       setErrorMessage('');
+      setSectionErrors({});
       loadAllAdminData();
     } else if (!isAdmin) {
       setProducts([]);
@@ -249,6 +272,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setSubscribers([]);
       setActivityLogs([]);
       setSettings(null);
+      setSectionErrors({});
       setActiveTab('overview');
       setSelectedOrder(null);
       setEditingProduct(null);
@@ -316,6 +340,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // -------------------------------------------------------------
   // ADMIN AUTHENTICATION
   // -------------------------------------------------------------
+  const handleSaveAdminProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileError('');
+    setProfileSuccess('');
+    setProfileSaving(true);
+    try {
+      await updateAdminProfile(adminProfileName, adminProfilePhone);
+      setProfileSuccess('Administrator account details saved successfully.');
+    } catch (err: unknown) {
+      setProfileError(err instanceof Error ? err.message : 'Unable to save administrator account details.');
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const handleRequestAdminEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailChangeError('');
+    setEmailChangeSuccess('');
+    setEmailChangeSaving(true);
+    try {
+      await requestAdminEmailChange(emailCurrentPassword, newAdminEmail);
+      setEmailCurrentPassword('');
+      setNewAdminEmail('');
+      setEmailChangeSuccess('Verification link sent to the new email address. The login email changes only after that link is confirmed.');
+    } catch (err: unknown) {
+      setEmailChangeError(err instanceof Error ? err.message : 'Unable to request the administrator email change.');
+    } finally {
+      setEmailChangeSaving(false);
+    }
+  };
+
+  const handleSendAdminVerificationEmail = async () => {
+    setAuthError('');
+    setForgotMsg('');
+    setAuthLoading(true);
+    try {
+      await sendAdminVerificationEmail();
+      setForgotMsg('Verification email sent. Open the link in your inbox, then return here and refresh admin verification.');
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : 'Could not send the verification email.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -1192,6 +1262,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="text-[#24211F]">
                     Signed in as <strong>{currentUser.email || currentUser.uid}</strong> (no active admin claim on current token).
                   </div>
+                  {currentUser.uid === 'dTbz2YCJyuVKfvQ7qCoYsjZLPDi2' && currentUser.email?.toLowerCase() === 'parusahsan1@gmail.com' && (
+                    <div className="rounded border border-[#C5A46D]/50 bg-white p-3 space-y-2">
+                      <div className="font-semibold text-[#24211F]">Nafasat administrator account verification</div>
+                      <div className="text-[#77716A]">Email verification: {currentUser.emailVerified ? 'Verified' : 'Not verified yet'}.</div>
+                      {!currentUser.emailVerified && (
+                        <button
+                          type="button"
+                          disabled={authLoading}
+                          onClick={handleSendAdminVerificationEmail}
+                          className="px-2.5 py-1.5 bg-[#C5A46D] text-[#24211F] text-[11px] font-semibold hover:bg-[#b28f57] transition disabled:opacity-50"
+                        >
+                          Send Email Verification Link
+                        </button>
+                      )}
+                      <p className="text-[10px] text-[#77716A]">Administrator privileges are granted by the server only after this exact account’s email is verified.</p>
+                    </div>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -1490,6 +1577,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="mb-4 p-3 bg-rose-100 border border-rose-300 text-rose-800 text-xs font-semibold rounded flex items-center justify-between">
                   <span>{errorMessage}</span>
                   <button onClick={() => setErrorMessage('')}>×</button>
+                </div>
+              )}
+              {sectionErrors[activeTab] && (
+                <div role="alert" className="mb-4 p-3 bg-amber-50 border border-amber-300 text-amber-900 text-xs rounded">
+                  {sectionErrors[activeTab]}
                 </div>
               )}
 
@@ -2700,6 +2792,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       {pwdSaving ? 'Updating Password...' : 'Update Administrator Password'}
                     </button>
                   </form>
+
+                  <div className="border-t border-[#E8E1D8] pt-5 space-y-3">
+                    <div>
+                      <h4 className="font-serif text-base font-bold text-[#24211F]">Administrator Account Details</h4>
+                      <p className="text-[11px] text-[#77716A] mt-1">Save the administrator name and contact number. Login email remains protected and is changed only through an email-verification link.</p>
+                    </div>
+                    {profileError && <div role="alert" className="p-2.5 bg-rose-50 border border-rose-300 text-rose-700 text-xs">{profileError}</div>}
+                    {profileSuccess && <div className="p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs">{profileSuccess}</div>}
+                    <form onSubmit={handleSaveAdminProfile} className="space-y-3 text-xs">
+                      <div>
+                        <label htmlFor="admin-profile-name" className="block uppercase font-semibold text-[#24211F] mb-1">Administrator Name *</label>
+                        <input id="admin-profile-name" required maxLength={100} value={adminProfileName} onChange={(e) => setAdminProfileName(e.target.value)} className="w-full p-2.5 border border-[#E8E1D8] bg-[#FAF8F3] focus:outline-none focus:border-[#C5A46D]" />
+                      </div>
+                      <div>
+                        <label htmlFor="admin-profile-phone" className="block uppercase font-semibold text-[#24211F] mb-1">Contact Number</label>
+                        <input id="admin-profile-phone" maxLength={30} value={adminProfilePhone} onChange={(e) => setAdminProfilePhone(e.target.value)} placeholder="+92 300 0000000" className="w-full p-2.5 border border-[#E8E1D8] bg-[#FAF8F3] focus:outline-none focus:border-[#C5A46D]" />
+                      </div>
+                      <div>
+                        <label className="block uppercase font-semibold text-[#24211F] mb-1">Current Login Email</label>
+                        <input value={currentUser?.email || ''} readOnly className="w-full p-2.5 border border-[#E8E1D8] bg-stone-100 text-[#77716A]" />
+                      </div>
+                      <button type="submit" disabled={profileSaving} className="px-6 py-3 bg-[#24211F] text-white text-xs uppercase tracking-widest font-semibold hover:bg-[#C5A46D] transition disabled:opacity-50">
+                        {profileSaving ? 'Saving Account Details...' : 'Save Administrator Details'}
+                      </button>
+                    </form>
+                  </div>
+
+                  <div className="border-t border-[#E8E1D8] pt-5 space-y-3">
+                    <div>
+                      <h4 className="font-serif text-base font-bold text-[#24211F]">Change Administrator Login Email</h4>
+                      <p className="text-[11px] text-[#77716A] mt-1">A verification link is sent to the new address. The login email is not changed until the recipient confirms it.</p>
+                    </div>
+                    {emailChangeError && <div role="alert" className="p-2.5 bg-rose-50 border border-rose-300 text-rose-700 text-xs">{emailChangeError}</div>}
+                    {emailChangeSuccess && <div className="p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs">{emailChangeSuccess}</div>}
+                    <form onSubmit={handleRequestAdminEmailChange} className="space-y-3 text-xs">
+                      <div>
+                        <label htmlFor="admin-new-email" className="block uppercase font-semibold text-[#24211F] mb-1">New Login Email *</label>
+                        <input id="admin-new-email" type="email" required value={newAdminEmail} onChange={(e) => setNewAdminEmail(e.target.value)} placeholder="new-address@example.com" className="w-full p-2.5 border border-[#E8E1D8] bg-[#FAF8F3] focus:outline-none focus:border-[#C5A46D]" />
+                      </div>
+                      <div>
+                        <label htmlFor="admin-email-current-password" className="block uppercase font-semibold text-[#24211F] mb-1">Password to Confirm Email Change *</label>
+                        <input id="admin-email-current-password" type="password" required autoComplete="current-password" value={emailCurrentPassword} onChange={(e) => setEmailCurrentPassword(e.target.value)} className="w-full p-2.5 border border-[#E8E1D8] bg-[#FAF8F3] focus:outline-none focus:border-[#C5A46D]" />
+                      </div>
+                      <button type="submit" disabled={emailChangeSaving} className="px-6 py-3 border border-[#24211F] text-[#24211F] text-xs uppercase tracking-widest font-semibold hover:bg-[#F3EEE7] transition disabled:opacity-50">
+                        {emailChangeSaving ? 'Sending Verification...' : 'Verify New Login Email'}
+                      </button>
+                    </form>
+                  </div>
                 </div>
               )}
             </div>

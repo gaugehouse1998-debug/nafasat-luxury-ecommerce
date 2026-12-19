@@ -122,6 +122,10 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088 }}
           project_id: gen-lang-client-0377346088
 
+      - name: Ensure verified Nafasat administrator claim
+        if: steps.firebase-credentials.outputs.enabled == 'true'
+        run: node scripts/ensure-nafasat-admin-claim.mjs
+
       - name: Prepare multi-site Firebase Hosting deploy config
         run: |
           node <<'NODE'

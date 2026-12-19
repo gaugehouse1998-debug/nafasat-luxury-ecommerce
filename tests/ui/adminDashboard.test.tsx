@@ -6,14 +6,17 @@ import { INITIAL_SETTINGS } from '../../src/data/initialData';
 import { Product, Order, Review, Subscriber } from '../../src/types';
 
 const mockAuthState = {
-  currentUser: null as { uid: string; email: string; displayName: string } | null,
-  userProfile: null,
+  currentUser: null as { uid: string; email: string; displayName: string; emailVerified?: boolean } | null,
+  userProfile: null as { uid: string; email: string; displayName?: string; phoneNumber?: string; role: 'admin' | 'customer' } | null,
   isAdmin: false,
   isLoading: false,
   signUpWithEmail: vi.fn(),
   signInWithEmail: vi.fn(),
   adminSignInWithEmail: vi.fn(),
   changeAdminPassword: vi.fn(),
+  updateAdminProfile: vi.fn(),
+  requestAdminEmailChange: vi.fn(),
+  sendAdminVerificationEmail: vi.fn(),
   refreshClaims: vi.fn(),
   sendResetEmail: vi.fn(),
   logout: vi.fn(),
@@ -176,7 +179,11 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuthState.currentUser = null;
+    mockAuthState.userProfile = null;
     mockAuthState.isAdmin = false;
+    mockAuthState.updateAdminProfile.mockResolvedValue(undefined);
+    mockAuthState.requestAdminEmailChange.mockResolvedValue(undefined);
+    mockAuthState.sendAdminVerificationEmail.mockResolvedValue(undefined);
     mockGetAllProductsAdmin.mockResolvedValue([...SAMPLE_PRODUCTS]);
     mockGetOrders.mockResolvedValue([...SAMPLE_ORDERS]);
     mockGetCategories.mockResolvedValue([]);
@@ -249,6 +256,79 @@ describe('AdminDashboard Security, Governance & Zero Native Popups', () => {
       expect(
         screen.getByText(/refreshed Firebase ID token still lacks the verified administrator claim/i)
       ).toBeInTheDocument();
+    });
+  });
+
+  it('keeps other admin sections usable when the subscribers list permission is denied', async () => {
+    const user = userEvent.setup();
+    mockAuthState.currentUser = { uid: 'admin-uid', email: 'admin@example.com', displayName: 'Admin' };
+    mockAuthState.isAdmin = true;
+    mockGetSubscribers.mockRejectedValue(new Error('Missing or insufficient permissions.'));
+
+    render(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText(/Active Order Value/i)).toBeInTheDocument());
+    expect(screen.queryByText(/Missing or insufficient permissions/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Subscribers \(/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/administrator token or this collection's Firestore rule/i);
+    expect(screen.getByRole('button', { name: /Overview/i })).toBeInTheDocument();
+  });
+
+  it('saves administrator profile details from the Security tab', async () => {
+    const user = userEvent.setup();
+    mockAuthState.currentUser = { uid: 'admin-uid', email: 'admin@example.com', displayName: 'Old Admin' };
+    mockAuthState.userProfile = { uid: 'admin-uid', email: 'admin@example.com', displayName: 'Old Admin', role: 'admin' };
+    mockAuthState.isAdmin = true;
+
+    render(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /^Security$/i }));
+    await user.clear(screen.getByLabelText(/Administrator Name/i));
+    await user.type(screen.getByLabelText(/Administrator Name/i), 'Nafasat Owner');
+    await user.type(screen.getByLabelText(/Contact Number/i), '+92 300 8472910');
+    await user.click(screen.getByRole('button', { name: /Save Administrator Details/i }));
+
+    await waitFor(() => {
+      expect(mockAuthState.updateAdminProfile).toHaveBeenCalledWith('Nafasat Owner', '+92 300 8472910');
+      expect(screen.getByText(/account details saved successfully/i)).toBeInTheDocument();
+    });
+  });
+
+  it('requests an administrator email change only through a verified link', async () => {
+    const user = userEvent.setup();
+    mockAuthState.currentUser = { uid: 'admin-uid', email: 'admin@example.com', displayName: 'Admin' };
+    mockAuthState.isAdmin = true;
+
+    render(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: /^Security$/i }));
+    await user.type(screen.getByLabelText(/New Login Email/i), 'owner@example.com');
+    await user.type(screen.getByLabelText(/Password to Confirm Email Change/i), 'CurrentAdminPass123!');
+    await user.click(screen.getByRole('button', { name: /Verify New Login Email/i }));
+
+    await waitFor(() => {
+      expect(mockAuthState.requestAdminEmailChange).toHaveBeenCalledWith('CurrentAdminPass123!', 'owner@example.com');
+      expect(screen.getByText(/login email changes only after that link is confirmed/i)).toBeInTheDocument();
+    });
+  });
+
+  it('offers email verification to the configured Nafasat admin account before claim refresh', async () => {
+    const user = userEvent.setup();
+    mockAuthState.currentUser = {
+      uid: 'dTbz2YCJyuVKfvQ7qCoYsjZLPDi2',
+      email: 'parusahsan1@gmail.com',
+      displayName: 'Nafasat Admin',
+      emailVerified: false,
+    } as typeof mockAuthState.currentUser;
+    mockAuthState.isAdmin = false;
+
+    render(<AdminDashboard isOpen={true} onClose={vi.fn()} onRefreshStore={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: /Send Email Verification Link/i }));
+
+    await waitFor(() => {
+      expect(mockAuthState.sendAdminVerificationEmail).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/Verification email sent/i)).toBeInTheDocument();
     });
   });
 
