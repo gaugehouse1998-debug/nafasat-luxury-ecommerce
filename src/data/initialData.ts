@@ -42,11 +42,11 @@ export const INITIAL_SETTINGS: StoreSettings = {
   freeDeliveryThreshold: 5000,
   codEnabled: true,
   bankTransferEnabled: true,
-  bankDetails: 'Bank: Meezan Bank Ltd\nAccount Title: NAFASAT LUXURY PRIVATE LIMITED\nAccount No: 02840105829101\nIBAN: PK64MEZN0002840105829101\nBranch: M.M. Alam Road Branch, Lahore',
+  bankDetails: '',
   easypaisaEnabled: true,
-  easypaisaDetails: 'Account Title: Nafasat Luxury\nMobile Number: 03008472910',
+  easypaisaDetails: '',
   jazzcashEnabled: true,
-  jazzcashDetails: 'Account Title: Nafasat Luxury\nMobile Number: 03008472910',
+  jazzcashDetails: '',
   returnPolicy: 'We offer a 7-day hassle-free return and exchange policy for undamaged items in original luxury packaging with seals intact. Intimate wear and opened beauty serums are non-returnable for hygiene reasons.',
 };
 
