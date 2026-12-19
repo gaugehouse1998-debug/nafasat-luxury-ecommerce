@@ -24,6 +24,7 @@ async function main() {
       return;
     }
 
+    console.log('Nafasat administrator mailbox is verified. Checking the current custom claim.');
     const currentClaims = user.customClaims || {};
     if (currentClaims.admin === true) {
       console.log('Nafasat administrator custom claim is already present.');
