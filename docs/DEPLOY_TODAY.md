@@ -96,13 +96,14 @@ A production-only workflow is available at `.github/workflows/deploy-firebase-ho
 To enable its deployment step:
 
 1. In Google Cloud Console, select project `gen-lang-client-0377346088` and create a dedicated service account named `nafasat-github-hosting-deploy`.
-2. Grant that service account the **Firebase Hosting Admin** role (`roles/firebasehosting.admin`) on this project. Do not use an Owner key.
-3. Create a JSON key for that service account and copy the complete JSON contents securely.
-4. In GitHub, open this repository's **Settings -> Secrets and variables -> Actions -> New repository secret**.
-5. Set the exact secret name to `FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088` and paste the JSON contents as its value. Never commit the JSON key or paste it into source files.
-6. Open **Actions -> Build and Deploy Nafasat to Firebase Hosting -> Run workflow**. The final step checks the live homepage and JavaScript bundle.
+2. Grant that service account the **Firebase Hosting Admin** role (`roles/firebasehosting.admin`) for Hosting deployment.
+3. Also grant the same service account **Firebase Authentication Admin** (`roles/firebaseauth.admin`) so the workflow can read the one configured administrator record and set its custom claim. Do not grant Project Owner or Editor for this task.
+4. Create a JSON key for that service account and copy the complete JSON contents securely.
+5. In GitHub, open this repository's **Settings -> Secrets and variables -> Actions -> New repository secret**.
+6. Set the exact secret name to `FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0377346088` and paste the JSON contents as its value. Never commit the JSON key or paste it into source files.
+7. Open **Actions -> Build and Deploy Nafasat to Firebase Hosting -> Run workflow**. The workflow tests/builds, attempts the allow-listed admin claim, deploys both Hosting sites, and checks the live homepage and JavaScript bundle.
 
-When the secret is absent, the workflow still verifies the build and tests, then explicitly skips the live deployment with a warning. Once the secret is saved, run the workflow again. Rotate or delete the service-account key if it is ever exposed.
+The admin-claim step only considers the fixed Nafasat admin UID and matching email `parusahsan1@gmail.com`; it grants `admin: true` only after Firebase Auth reports `emailVerified === true`. First verify that mailbox through the Admin Portal verification link. If the workflow logs an insufficient-permission warning, confirm the service account above has `roles/firebaseauth.admin` and rerun the workflow. When the secret is absent, the workflow still verifies the build and tests, then explicitly skips live deployment with a warning. Rotate or delete the service-account key if it is ever exposed.
 
 ## 4. Configure & Deploy the Current Cloudflare Worker API
 
